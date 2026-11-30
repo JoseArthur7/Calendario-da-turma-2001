@@ -1,0 +1,37 @@
+
+.year-transition.detailed { animation:detailed-background var(--year-duration,7800ms) both; }
+@keyframes detailed-background {
+  0%,17% { background:transparent; }
+  34%,51% { background:#100d07f2; }
+  76%,100% { background:transparent; }
+}
+.detailed .collapse-halo { position:absolute;inset:-20%;pointer-events:none;background:radial-gradient(ellipse at 51% 45.5%,#f5d79b22,transparent 48%);opacity:0;animation:collapse-halo var(--year-duration,7800ms) both; }
+@keyframes collapse-halo { 10%{opacity:0;transform:scale(.85)}28%,46%{opacity:1;transform:scale(1.12)}80%,100%{opacity:0;transform:scale(1.45)} }
+.detailed .old-year-echo { position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(7rem,35vw,30rem);font-weight:800;letter-spacing:-.09em;color:#e2be74;opacity:0;animation:old-year-echo var(--year-duration,7800ms) both; }
+@keyframes old-year-echo { 0%,25%{opacity:0;transform:scale(1)}37%,44%{opacity:.08;transform:scale(1.06)}58%,100%{opacity:0;transform:scale(1.18)} }
+.detailed .falling-pieces { position:absolute;inset:0;perspective:1000px;transform-style:preserve-3d;z-index:2;isolation:isolate; }
+.fracture-piece { position:absolute;pointer-events:none;will-change:transform,opacity;transform-origin:50% 50%;backface-visibility:visible;contain:layout style;overflow:hidden; }
+.fracture-piece > :first-child { pointer-events:none!important; }
+.fracture-piece .shard-outline { position:absolute;inset:0;width:100%;height:100%;pointer-events:none; }
+.shard-outline polygon { fill:none;stroke:#f5cd74;stroke-width:1.2;stroke-linejoin:round; }
+.fracture-piece.assembling .shard-outline { animation:seam-settle 1450ms ease both; }
+@keyframes seam-settle { 0%,55%{opacity:.95}100%{opacity:0} }
+.detailed .gold-cracks { z-index:3;animation:detailed-cracks 3300ms both; }
+.detailed .gold-cracks path { fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:detailed-crack-draw 1000ms var(--crack-delay,0s) ease-out both; }
+.detailed .gold-cracks .crack-shadow path { stroke:#332712;opacity:.75; }
+.detailed .gold-cracks .crack-light path { stroke:#f4cf76;opacity:.97; }
+@keyframes detailed-crack-draw { to { stroke-dashoffset:0; } }
+@keyframes detailed-cracks { 0%{opacity:0}12%,74%{opacity:1}100%{opacity:0} }
+.detailed .fracture-particles { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4; }
+.detailed .year-reveal { z-index:5;animation:detailed-year-message var(--year-duration,7800ms) both;color:#956609;text-shadow:0 2px 30px #e9be6b44; }
+.dark .detailed .year-reveal { color:#f2d48d; }
+.detailed .year-reveal > strong { background-size:180% 100%;animation:gold-letter-shine 3s 4.7s ease-out both; }
+@keyframes gold-letter-shine { from{background-position:100% 0}to{background-position:0 0} }
+@keyframes detailed-year-message { 0%,65%{opacity:0;transform:translateY(15px) scale(.95)}77%,92%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-5px) scale(1.01)} }
+@media(prefers-reduced-motion:reduce) {
+  .year-transition.detailed { animation:none!important;background:#fbf5e8f5; }
+  .detailed .collapse-halo,.detailed .old-year-echo,.detailed .gold-cracks,.detailed .fracture-particles,.detailed .falling-pieces { display:none; }
+  .detailed .year-reveal { animation:none!important;opacity:1;transform:none; }
+}
+
+.year-transition .fracture-piece.ceam-redesign { padding:0;background:transparent!important;min-height:0; }

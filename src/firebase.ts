@@ -68,3 +68,4 @@ export function setupForegroundNotifications() {
     // Not supported in this browser
   }
 }
+

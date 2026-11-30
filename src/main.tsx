@@ -1,21 +1,15 @@
 import { createRoot } from "react-dom/client";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient } from "convex/react";
 import "./index.css";
 import App from "./App";
 import { registerSW } from "./registerSW";
 import { requestNotificationPermission, setupForegroundNotifications } from "./firebase";
+import { IS_TEST_MODE } from "./control/environment";
+if (IS_TEST_MODE) document.title = "TESTE · Calendário CEAM";
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
-
-createRoot(document.getElementById("root")!).render(
-  <ConvexAuthProvider client={convex}>
-    <App />
-  </ConvexAuthProvider>,
-);
+createRoot(document.getElementById("root")!).render(<App />);
 
 // Register PWA service worker
-registerSW().then(() => {
+if (!IS_TEST_MODE) registerSW().then(() => {
   // After SW is ready, ask for notification permission
   requestNotificationPermission().then((token) => {
     if (token) {
@@ -24,3 +18,4 @@ registerSW().then(() => {
     }
   });
 });
+

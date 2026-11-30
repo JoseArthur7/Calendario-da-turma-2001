@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { CODE_HASHES } from "../.qa/security.mjs";
+import { readLocal, writeLocal } from "../.qa/storage.mjs";
+import { INITIAL_STATE, calendarMonths, firstMonthIndex, openingMonthIndex, nextControlState } from "../shared/control.mjs";
+import { createSandboxCommands } from "../scripts/sandbox-commands.mjs";
+import { cardFragments, stripFragments, crackNetwork, fallPosition, YEAR_TIMING } from "../.qa/cinematic.mjs";
+
+test("2027 has 12 correctly aligned months and keeps 2026 separate",()=>{
+  const months=calendarMonths(2027);
+  assert.equal(months.length,12);
+  assert.deepEqual(months.map(m=>new Date(m.year,m.month-1,1).getDay()),[5,1,1,4,6,2,4,0,3,5,1,3]);
+  assert.equal(new Date(2027,2,0).getDate(),28);
+  assert.equal(firstMonthIndex(months,new Date(2026,10,29)),0);
+  assert.equal(firstMonthIndex(months,new Date(2027,7,10)),7);
+  assert.equal(firstMonthIndex(months,new Date(2028,0,1)),11);
+  assert.equal(calendarMonths(2026).length,5);
+  assert.ok(months.every(m=>m.year===2027));
+});
+test("repeated activations are idempotent",()=>{
+  const once=nextControlState(INITIAL_STATE,"graduate");
+  assert.deepEqual(nextControlState(once,"graduate"),once);
+  const lock=nextControlState(once,"lock");
+  assert.deepEqual(nextControlState(lock,"lock"),lock);
+  assert.equal(nextControlState(lock,"unlock").year2027,true);
+});
+test("the exact original logo is preserved and server hashes never ship to browsers",()=>{
+  assert.equal(createHash("sha256").update(readFileSync("public/ceam-lock-logo.png")).digest("hex"),"a6047076f93e58d8190a1ae46b91abccf0ae78e1fc8621a0dd09dffe0ff523ba");
+  const js=readdirSync("dist/assets").filter(p=>p.endsWith(".js")).map(p=>readFileSync("dist/assets/"+p,"utf8")).join("");
+  for(const code of ["2DOPE","DONO"])assert.equal(js.includes(code),false);
+  for(const {fallback} of Object.values(CODE_HASHES))assert.equal(js.includes(fallback),false);
+});
+test("blocked localStorage still remembers seen animations for the current visit",()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,get(){throw new Error("Storage blocked");}});
+  try { writeLocal("ceam-test-marker",3); assert.equal(readLocal("ceam-test-marker",0),3); }
+  finally { if(descriptor)Object.defineProperty(globalThis,"localStorage",descriptor);else delete globalThis.localStorage; }
+});
+test("the new calendar always opens in January 2027",()=>{
+  const months = calendarMonths(2027);
+  assert.equal(openingMonthIndex(months,new Date(2026,10,29)),0);
+  assert.equal(openingMonthIndex(months,new Date(2027,7,1)),0);
+  assert.equal(openingMonthIndex(months,new Date(2028,0,1)),0);
+});
+test("December 2027 has 31 days, starting Wednesday and ending Friday",()=>{
+  assert.equal(new Date(2027,11,1).getDay(),3);
+  assert.equal(new Date(2027,12,0).getDate(),31);
+  assert.equal(new Date(2027,11,31).getDay(),5);
+});
+test("fracture pieces cover the complete surface without out-of-bounds vertices",()=>{
+  const area=polygon=>Math.abs(polygon.reduce((sum,p,index)=>{
+    const q=polygon[(index+1)%polygon.length];return sum+p[0]*q[1]-q[0]*p[1];
+  },0)/2);
+  for(let seed=0;seed<60;seed++){
+    for(const pieces of [cardFragments(seed),stripFragments(5,seed),stripFragments(2,seed)]){
+      for(const polygon of pieces){
+        assert.ok(area(polygon)>0);
+        for(const point of polygon)assert.ok(point.every(value=>Number.isFinite(value)&&value>=0&&value<=100));
+      }
+      assert.ok(Math.abs(pieces.reduce((sum,polygon)=>sum+area(polygon),0)-10000)<.0001);
+    }
+  }
+});
+test("cinematic physics accelerates downward, is deterministic and finishes within eight seconds",()=>{
+  assert.deepEqual(crackNetwork(2027),crackNetwork(2027));
+  assert.equal(crackNetwork().length,32);
+  assert.ok(YEAR_TIMING.end<=8000);
+  assert.ok(YEAR_TIMING.split<YEAR_TIMING.rebuild&&YEAR_TIMING.rebuild<YEAR_TIMING.assemble&&YEAR_TIMING.assemble<YEAR_TIMING.settle);
+  const at=t=>fallPosition(t,100,-50,900);
+  assert.deepEqual(at(0),{x:0,y:0});
+  assert.ok(at(1).y>at(.5).y);
+  assert.ok(at(1).y-at(.5).y>at(.5).y-at(0).y);
+});
+test("local test codes have the right scopes, are repeatable and never need a hosted backend",()=>{
+  const local = createSandboxCommands(Object.fromEntries(Object.entries(CODE_HASHES).map(([effect,config])=>[effect,config.fallback])));
+  const command=(code,scope="launch")=>{
+    const authorization=local.authorize({code,scope});
+    assert.equal(authorization.ok,true);
+    const result=local.execute({ticket:authorization.ticket});
+    assert.equal(result.ok,true);
+    assert.equal(local.execute({ticket:authorization.ticket}).ok,false);
+    return result.effect;
+  };
+  assert.equal(local.authorize({code:"DONO",scope:"launch"}).ok,false);
+  assert.equal(local.authorize({code:"2027",scope:"unlock"}).ok,false);
+  assert.equal(local.authorize({code:"wrong",scope:"launch"}).ok,false);
+  assert.equal(command("2027"),"graduate");
+  assert.equal(command("2027"),"graduate");
+  assert.equal(command("delete"),"lock");
+  assert.equal(command("2dope","unlock"),"unlock");
+  assert.equal(command("DoNo","unlock"),"owner");
+  const pending=local.authorize({code:"2027",scope:"launch"});
+  local.reset();
+  assert.equal(local.execute({ticket:pending.ticket}).ok,false);
+});
+

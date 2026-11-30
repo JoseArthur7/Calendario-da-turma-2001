@@ -1,0 +1,23 @@
+/* Static vectors only: no animation loop, hit targets, or layout space. */
+.ceam-redesign { isolation:isolate; }
+.ceam-redesign > .design-intro,.ceam-redesign > .design-quick-resources,
+.ceam-redesign > .month-tabs,.ceam-redesign > .calendar-pager,.ceam-redesign > .snack-footer { position:relative;z-index:1; }
+.theme-decoration { position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict; }
+.theme-decoration svg { display:block;pointer-events:none; }
+.theme-stars,.theme-clouds,.theme-lava { width:100%;height:100%;position:absolute;inset:0; }
+.theme-stars { opacity:.23; }
+.theme-clouds { opacity:.78; }
+.theme-flames { position:absolute;left:0;bottom:-12px;width:100%;height:190px;opacity:.42; }
+.theme-flames--hell { height:230px;opacity:.7; }
+.theme-lava { opacity:.68; }
+.theme-horn { position:absolute;top:33%;width:94px;height:260px;opacity:.88; }
+.theme-horn--left { left:-9px; }
+.theme-horn--right { right:-9px;transform:scaleX(-1); }
+@media(max-width:760px) {
+  .theme-stars { opacity:.17; }
+  .theme-flames { height:120px;bottom:-8px; }
+  .theme-flames--hell { height:155px; }
+  .theme-horn { top:31%;width:48px;height:155px;opacity:.68; }
+  .theme-horn--left { left:-15px; }.theme-horn--right { right:-15px; }
+  .theme-lava { opacity:.45; }
+}

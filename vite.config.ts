@@ -1,11 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { sandboxPlugin } from "./scripts/sandbox-plugin";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    mode === "sandbox" ? sandboxPlugin() : null,
     // The code below enables dev tools like taking screenshots of your site
     // while it is being developed on chef.convex.dev.
     // Feel free to remove this code if you're no longer developing your app with Chef.
@@ -40,4 +42,13 @@ window.addEventListener('message', async (message) => {
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      input: {
+        calendar: path.resolve(__dirname, "index.html"),
+        snack: path.resolve(__dirname, "lanche-coletivo.html"),
+      },
+    },
+  },
 }));
+
