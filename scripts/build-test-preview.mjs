@@ -11,7 +11,7 @@ const result = await build({
   entryPoints: ["src/main.tsx"], bundle: true, write: false, format: "iife",
   platform: "browser", target: "es2020", jsx: "automatic", minify: true,
   loader: { ".css": "empty" },
-  define: { "import.meta.env.MODE": '"sandbox"', "import.meta.env.VITE_CONVEX_URL": "undefined", "import.meta.env.VITE_DESIGN_PREVIEW": designPreview ? '"1"' : '"0"' },
+  define: { "import.meta.env.MODE": '"sandbox"', "import.meta.env.VITE_DESIGN_PREVIEW": designPreview ? '"1"' : '"0"' },
 });
 const logo = await readFile("public/ceam-lock-logo.png");
 const logoURL = "data:image/png;base64," + logo.toString("base64");

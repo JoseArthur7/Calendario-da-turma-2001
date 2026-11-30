@@ -4,13 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npm-run-all --parallel dev:frontend dev:backend",
+    "dev": "vite --open",
     "dev:frontend": "vite --open",
-    "dev:backend": "convex dev",
     "build": "vite build",
-    "lint": "tsc -p convex -noEmit --pretty false && tsc -p . -noEmit --pretty false && convex dev --once && vite build",
-    "check": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p convex/tsconfig.json && tsc --noEmit -p tsconfig.node.json",
-    "test": "node scripts/test-build.mjs && node --test tests/control.test.mjs tests/phone-preview.test.mjs",
+    "lint": "npm run check && npm run build",
+    "check": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "node scripts/test-build.mjs && node --test tests/control.test.mjs tests/phone-preview.test.mjs tests/supabase-control.test.mjs",
     "verify": "npm run check && npm run build && npm test",
     "test:site": "vite --mode sandbox --host 127.0.0.1 --port 5173 --strictPort",
     "preview:file": "npm run build && node scripts/test-build.mjs && node scripts/build-test-preview.mjs",
@@ -18,9 +17,7 @@
     "preview:phone": "npm run preview:visual && node scripts/build-phone-preview.mjs"
   },
   "dependencies": {
-    "@convex-dev/auth": "^0.0.80",
     "clsx": "^2.1.1",
-    "convex": "^1.31.2",
     "firebase": "^12.17.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",

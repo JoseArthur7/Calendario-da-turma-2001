@@ -1,4 +1,4 @@
-// Development-server only: no Convex, database, account or persistent state.
+// Development-server only: no hosted backend, database, account or persistent state.
 import { createHash, randomBytes } from "node:crypto";
 export function createSandboxCommands(hashes) {
   const tickets = new Map();

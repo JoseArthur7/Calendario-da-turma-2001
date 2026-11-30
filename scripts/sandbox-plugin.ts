@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
 import { createSandboxCommands } from "./sandbox-commands.mjs";
-import { CODE_HASHES } from "../convex/controlSecurity";
+import { CODE_HASHES } from "./sandbox-code-hashes";
 export function sandboxPlugin(): Plugin {
   const commands = createSandboxCommands(Object.fromEntries(
     Object.entries(CODE_HASHES).map(([effect, config]) => [effect, config.fallback]),

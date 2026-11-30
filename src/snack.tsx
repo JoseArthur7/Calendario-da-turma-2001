@@ -26,7 +26,7 @@ function Snack() {
     if (!initialized) {
       initialized=true;
       void (async()=>{
-        await loadScript("/lanche-coletivo-config.js");
+        if (!window.LANCHE_CONFIG) await loadScript("/lanche-coletivo-config.js");
         await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
         await loadScript("/lanche-coletivo.js");
       })().catch(()=>{
