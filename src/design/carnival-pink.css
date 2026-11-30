@@ -1,0 +1,88 @@
+/* Only the page background is split. Every control has one solid identity color. */
+.ceam-redesign[data-theme="carnival-pink"] {
+  --cp-pink:#ED008C;--cp-cyan:#00A9E0;--cp-solid:var(--cp-pink);--cp-ink:#06030b;
+}
+.ceam-redesign[data-theme="carnival-pink"] > header {
+  background:var(--ceam-page)!important;border-bottom-color:#e1cfe0;
+}
+.ceam-redesign[data-theme="carnival-pink"] > header h1 { color:var(--cp-pink)!important; }
+.ceam-redesign[data-theme="carnival-pink"] > header p {
+  display:inline-block;padding:2px 5px;border-radius:4px;background:#060a0f;color:var(--cp-cyan)!important;
+}
+.ceam-redesign[data-theme="carnival-pink"] .design-intro h2 { color:var(--cp-pink); }
+.ceam-redesign[data-theme="carnival-pink"] .design-intro-copy > span {
+  display:inline-block;padding:4px 7px;border-radius:5px;background:#060a0f;color:var(--cp-cyan);
+}
+.ceam-redesign[data-theme="carnival-pink"] :is(.month-tabs,.theme-picker-panel,.ceam-dialog,.farewell-card,.snack-link) {
+  background:#fff!important;border-color:#e5dfe6;
+}
+.ceam-redesign[data-theme="carnival-pink"] :is(
+  .secret-launch-button,.topbar-icon,.theme-picker-trigger,.resource-action,
+  .design-quick-resources button,.design-month-prev,.design-month-next,.month-tabs button,
+  .design-snack-symbol,.ceam-dialog [class~="bg-gradient-to-br"],
+  .ceam-dialog button[class~="bg-gradient-to-r"]:not([class~="from-indigo-50"])
+) {
+  background:var(--cp-solid)!important;color:var(--cp-ink)!important;border-color:var(--cp-solid);
+}
+.ceam-redesign[data-theme="carnival-pink"] :is(
+  .topbar-icon,.design-month-next,.resource-action:nth-of-type(even),
+  .design-quick-resources button:nth-child(even),.month-tabs button:nth-child(even)
+) { --cp-solid:var(--cp-cyan); }
+.ceam-redesign[data-theme="carnival-pink"] .design-month-prev { --cp-solid:var(--cp-pink); }
+.ceam-redesign[data-theme="carnival-pink"] .month-tabs button[aria-selected="true"] {
+  outline:2px solid var(--cp-ink);outline-offset:-4px;font-weight:800;box-shadow:none;
+}
+.ceam-redesign[data-theme="carnival-pink"] .month-view:nth-child(even) { --cp-solid:var(--cp-cyan); }
+.ceam-redesign[data-theme="carnival-pink"] .month-heading h2 {
+  width:fit-content;margin-inline:auto;padding:6px 15px;border-radius:12px;
+  background:#060a0f!important;background-clip:border-box!important;
+  -webkit-background-clip:border-box!important;color:var(--cp-solid)!important;
+}
+.ceam-redesign[data-theme="carnival-pink"] .month-message { color:var(--design-text); }
+.ceam-redesign[data-theme="carnival-pink"] .design-month-meta > span:first-child {
+  background:var(--cp-solid);color:var(--cp-ink);
+}
+.ceam-redesign[data-theme="carnival-pink"] .design-year-stamp {
+  background:var(--cp-cyan);border-color:var(--cp-cyan);color:var(--cp-ink);
+}
+.ceam-redesign[data-theme="carnival-pink"] .design-year-stamp :is(span,strong) { color:var(--cp-ink); }
+.ceam-redesign[data-theme="carnival-pink"] .weekday-strip > div { --cp-solid:var(--cp-pink);opacity:1; }
+.ceam-redesign[data-theme="carnival-pink"] .weekday-strip > div:nth-child(even) { --cp-solid:var(--cp-cyan); }
+.ceam-redesign[data-theme="carnival-pink"] .weekday-strip .theme-label {
+  display:inline-block;background:#060a0f;color:var(--cp-solid);padding:3px 5px;border-radius:5px;
+}
+.ceam-redesign[data-theme="carnival-pink"] .day-cell {
+  --cp-solid:var(--cp-pink);--day-ink:var(--cp-ink);color:var(--cp-ink);border-color:var(--cp-solid);
+}
+.ceam-redesign[data-theme="carnival-pink"] .day-cell[data-day-parity="even"] { --cp-solid:var(--cp-cyan); }
+.ceam-redesign[data-theme="carnival-pink"] .day-cell:not([data-has-color="true"]) { background:var(--cp-solid)!important; }
+.ceam-redesign[data-theme="carnival-pink"] .day-cell[data-today="true"] .day-number {
+  background:#060a0f;color:var(--cp-solid)!important;
+}
+.ceam-redesign[data-theme="carnival-pink"] .calendar-empty { background:transparent; }
+.ceam-redesign[data-theme="carnival-pink"] .design-event-dot { background:var(--cp-ink); }
+.ceam-redesign[data-theme="carnival-pink"] .design-event-preview > span { opacity:1; }
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog-head {
+  background:var(--cp-solid)!important;border-color:var(--cp-solid);color:var(--cp-ink);
+}
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog-head :is(h3,p) { color:var(--cp-ink); }
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog-head button {
+  background:var(--cp-cyan);border-color:var(--cp-cyan);color:var(--cp-ink);
+}
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog a[href^="mailto:"] {
+  --cp-solid:var(--cp-pink);background:#fff;border-color:var(--cp-solid);
+}
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog a[href^="mailto:"]:nth-child(even) { --cp-solid:var(--cp-cyan); }
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog .assignment-description {
+  background:#fff;border-color:var(--cp-cyan);
+}
+.ceam-redesign[data-theme="carnival-pink"] .ceam-dialog .assignment-description-label {
+  display:inline-block;background:var(--cp-pink);color:var(--cp-ink);padding:3px 6px;border-radius:4px;
+}
+.ceam-redesign[data-theme="carnival-pink"] .theme-picker-option {
+  border-color:var(--cp-pink);background:#fff;
+}
+.ceam-redesign[data-theme="carnival-pink"] .theme-picker-option:nth-child(even) { border-color:var(--cp-cyan); }
+.ceam-redesign[data-theme="carnival-pink"] .theme-picker-option[aria-pressed="true"] {
+  border-color:var(--cp-ink);box-shadow:0 0 0 1px var(--cp-ink);
+}

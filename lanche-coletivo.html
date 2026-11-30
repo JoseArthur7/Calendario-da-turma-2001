@@ -8,12 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./lanche-coletivo.css">
-  <script defer src="./lanche-coletivo-config.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="./lanche-coletivo.js"></script>
+  <link rel="stylesheet" href="/lanche-coletivo.css">
 </head>
 <body>
+  <div id="snack-root"></div>
+  <template id="snack-content">
   <main class="paper">
     <header class="topline">
       <a class="back" href="/">← Calendário</a>
@@ -151,5 +150,9 @@
       </div>
     </li>
   </template>
+  </template>
+  <script type="module" src="/src/snack.tsx"></script>
 </body>
 </html>
+
+

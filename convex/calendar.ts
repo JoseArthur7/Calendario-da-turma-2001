@@ -114,3 +114,4 @@ export const hasOwnerPassword = query({
     return !!config;
   },
 });
+

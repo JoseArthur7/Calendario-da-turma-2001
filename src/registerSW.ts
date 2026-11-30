@@ -7,3 +7,4 @@ export async function registerSW(): Promise<void> {
     console.error("Erro ao registrar Service Worker:", err);
   }
 }
+

@@ -456,3 +456,4 @@
   window.setInterval(refreshVisiblePage, 30000);
   void refreshItems();
 })();
+

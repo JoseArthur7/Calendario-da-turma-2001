@@ -1,30 +1,20 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, type CSSProperties } from "react";
+import { calendarMonths, openingMonthIndex, MONTH_NAMES as ALL_MONTH_NAMES } from "../shared/control.mjs";
+import { useCalendarControl } from "./control/SiteControl";
+import { MONTH_MESSAGES, FAREWELL } from "./control/content";
 import { toast } from "sonner";
+import { useDesignPreview } from "./design/DesignPreview";
+import Icon from "./design/Icon";
+import ThemePicker from "./design/ThemePicker";
+import ThemeDecorations from "./design/ThemeDecorations";
+import "./design/carnival-pink.css";
+import { THEMES, GOLD_THEME_INDEX, GOLD_DARK_THEME_INDEX, resolveThemeIndex, themeVariables, type Theme } from "./design/themes";
 
 const SHEET_ID = "1YGSZ7rJkSkhyb0OFkMVxRht-4L6tXlgDN3vRELJuzIo";
 const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`;
 const BOARDS_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=quadros`;
 
-const MONTHS = [
-  { month: 8,  name: "Agosto",   year: 2026 },
-  { month: 9,  name: "Setembro", year: 2026 },
-  { month: 10, name: "Outubro",  year: 2026 },
-  { month: 11, name: "Novembro", year: 2026 },
-  { month: 12, name: "Dezembro", year: 2026 },
-];
-
-function getInitialMonthIndex(today = new Date()) {
-  const currentYear = today.getFullYear();
-  const currentMonth = today.getMonth() + 1;
-  const index = MONTHS.findIndex(({ year, month }) =>
-    year > currentYear || (year === currentYear && month >= currentMonth)
-  );
-  return index === -1 ? MONTHS.length - 1 : index;
-}
-
-const MONTH_NAMES: Record<number, string> = {
-  8: "Agosto", 9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro",
-};
+const MONTH_NAMES: Record<number, string> = Object.fromEntries(ALL_MONTH_NAMES.map((name, i) => [i + 1, name]));
 
 const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -47,115 +37,7 @@ const OWNER_PASSWORD = "jose";
 
 // ─── Themes ───────────────────────────────────────────────────────────────────
 
-const THEMES = [
-  {
-    name: "azul",
-    icon: "🔄",
-    from:   "#6366f1",
-    to:     "#a855f7",
-    tab:    "from-indigo-500 to-purple-500",
-    header: "from-indigo-500 to-purple-600",
-    emailHeader: "from-blue-500 to-indigo-600",
-    dot:    "from-indigo-400 to-purple-400",
-    badge:  "from-blue-500 to-indigo-500",
-    text:   "from-indigo-600 to-purple-600",
-    ring:   "ring-indigo-400",
-    bg:     "linear-gradient(135deg,#f0f4ff 0%,#faf5ff 50%,#f0f9ff 100%)",
-    dark:   false,
-  },
-  {
-    name: "vermelho",
-    icon: "🔄",
-    from:   "#ef4444",
-    to:     "#f97316",
-    tab:    "from-red-500 to-orange-500",
-    header: "from-red-500 to-orange-600",
-    emailHeader: "from-red-500 to-orange-500",
-    dot:    "from-red-400 to-orange-400",
-    badge:  "from-red-500 to-orange-500",
-    text:   "from-red-600 to-orange-600",
-    ring:   "ring-red-400",
-    bg:     "linear-gradient(135deg,#fff1f2 0%,#fff7ed 50%,#fef9f0 100%)",
-    dark:   false,
-  },
-  {
-    name: "amarelo",
-    icon: "🔄",
-    from:   "#eab308",
-    to:     "#84cc16",
-    tab:    "from-yellow-500 to-lime-500",
-    header: "from-yellow-500 to-lime-500",
-    emailHeader: "from-yellow-500 to-lime-500",
-    dot:    "from-yellow-400 to-lime-400",
-    badge:  "from-yellow-500 to-lime-500",
-    text:   "from-yellow-600 to-lime-600",
-    ring:   "ring-yellow-400",
-    bg:     "linear-gradient(135deg,#fefce8 0%,#f7fee7 50%,#fefce8 100%)",
-    dark:   false,
-  },
-  {
-    name: "roxo",
-    icon: "🔄",
-    from:   "#8b5cf6",
-    to:     "#ec4899",
-    tab:    "from-violet-500 to-pink-500",
-    header: "from-violet-500 to-pink-600",
-    emailHeader: "from-violet-500 to-pink-500",
-    dot:    "from-violet-400 to-pink-400",
-    badge:  "from-violet-500 to-pink-500",
-    text:   "from-violet-600 to-pink-600",
-    ring:   "ring-violet-400",
-    bg:     "linear-gradient(135deg,#f5f3ff 0%,#fdf4ff 50%,#fdf2f8 100%)",
-    dark:   false,
-  },
-  {
-    name: "preto",
-    icon: "🔄",
-    from:   "#1f2937",
-    to:     "#374151",
-    tab:    "from-gray-700 to-gray-900",
-    header: "from-gray-800 to-gray-900",
-    emailHeader: "from-gray-700 to-gray-900",
-    dot:    "from-gray-500 to-gray-700",
-    badge:  "from-gray-700 to-gray-900",
-    text:   "from-gray-700 to-gray-900",
-    ring:   "ring-gray-500",
-    bg:     "linear-gradient(135deg,#f9fafb 0%,#f3f4f6 50%,#f1f5f9 100%)",
-    dark:   false,
-  },
-  {
-    name: "dark",
-    icon: "🔄",
-    from:   "#818cf8",
-    to:     "#e879f9",
-    tab:    "from-violet-600 to-fuchsia-600",
-    header: "from-violet-700 to-fuchsia-800",
-    emailHeader: "from-violet-700 to-fuchsia-800",
-    dot:    "from-violet-400 to-fuchsia-400",
-    badge:  "from-violet-600 to-fuchsia-600",
-    text:   "from-violet-400 to-fuchsia-400",
-    ring:   "ring-violet-400",
-    bg:     "linear-gradient(135deg,#0b0f19 0%,#0f1120 50%,#0a0e17 100%)",
-    dark:   true,
-  },
-  {
-    name: "hub",
-    icon: "🔄",
-    from:   "#fb923c",
-    to:     "#f97316",
-    tab:    "from-orange-600 to-orange-800",
-    header: "from-neutral-900 to-orange-900",
-    emailHeader: "from-neutral-900 to-orange-900",
-    dot:    "from-orange-400 to-orange-600",
-    badge:  "from-orange-400 to-orange-500",
-    text:   "from-orange-400 to-orange-500",
-    ring:   "ring-orange-400",
-    bg:     "linear-gradient(135deg,#0a0a0a 0%,#141414 50%,#0a0a0a 100%)",
-    dark:   true,
-  },
-];
 
-type Theme = typeof THEMES[0];
 
 
 
@@ -294,17 +176,35 @@ function parseCSV(csv: string): { sheetData: SheetData; sheetColors: ColorData }
 // ─── Main Calendar ────────────────────────────────────────────────────────────
 
 export default function Calendar() {
-  const [initialMonthIndex] = useState(getInitialMonthIndex);
+  const design = useDesignPreview();
+  const { year2027, openLauncher } = useCalendarControl();
+  const MONTHS = useMemo(() => calendarMonths(year2027 ? 2027 : 2026), [year2027]);
+  const initialMonthIndex = useMemo(() => openingMonthIndex(MONTHS), [MONTHS]);
   const [currentMonthIndex, setCurrentMonthIndex] = useState(initialMonthIndex);
-  const [themeIdx, setThemeIdx] = useState<number>(() => {
-    try { return parseInt(localStorage.getItem("ceam_theme") ?? "0"); } catch { return 0; }
+  const [themeIdx, setThemeIdx] = useState(() => {
+    try { return resolveThemeIndex(localStorage.getItem("ceam_theme")); } catch { return 0; }
   });
-  const theme = THEMES[themeIdx % THEMES.length];
-
+  // Each year remembers its own appearance; 2027 starts in gold.
+  const [theme2027Idx, setTheme2027Idx] = useState(() => {
+    try { return resolveThemeIndex(localStorage.getItem("ceam_theme_2027"), GOLD_THEME_INDEX); } catch { return GOLD_THEME_INDEX; }
+  });
+  const activeThemeIdx = year2027 ? theme2027Idx : themeIdx;
+  // Keep the original visual available for comparison, including its gold year palette.
+  const theme = design.enabled ? THEMES[activeThemeIdx] : year2027
+    ? THEMES[THEMES[themeIdx].dark ? GOLD_DARK_THEME_INDEX : GOLD_THEME_INDEX]
+    : THEMES[themeIdx];
+  const selectTheme = (index: number) => {
+    if (year2027 && design.enabled) {
+      setTheme2027Idx(index);
+      try { localStorage.setItem("ceam_theme_2027", String(index)); } catch { /* storage disabled */ }
+    } else {
+      setThemeIdx(index);
+      try { localStorage.setItem("ceam_theme", String(index)); } catch { /* storage disabled */ }
+    }
+  };
   const cycleTheme = () => {
-    const next = (themeIdx + 1) % THEMES.length;
-    setThemeIdx(next);
-    localStorage.setItem("ceam_theme", String(next));
+    const next = year2027 ? (theme.dark ? 0 : 5) : (themeIdx + 1) % 7;
+    selectTheme(next);
   };
 
   // Liga/desliga o modo escuro do Tailwind (classe "dark" na raiz do documento)
@@ -331,31 +231,35 @@ export default function Calendar() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const initialMonthTabRef = useRef<HTMLButtonElement>(null);
+  const activeMonthRef = useRef(initialMonthIndex);
 
   // Fetch Google Sheets data
   const fetchSheetData = useCallback(async () => {
+    if (design.available && !design.examples) { setSheetData({}); setSheetColors({}); setLoading(false); return; }
     try {
       const res = await fetch(SHEET_URL);
       const csv = await res.text();
       const { sheetData: sd, sheetColors: sc } = parseCSV(csv);
-      setSheetData(sd);
-      setSheetColors(sc);
+      const prefix = (year2027 ? "2027" : "2026") + "-";
+      setSheetData(Object.fromEntries(Object.entries(sd).filter(([key]) => key.startsWith(prefix))));
+      setSheetColors(Object.fromEntries(Object.entries(sc).filter(([key]) => key.startsWith(prefix))));
     } catch (e) {
       toast.error("Erro ao carregar dados da planilha.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [year2027, design.available, design.examples]);
 
   const fetchBoardsData = useCallback(async () => {
+    if (design.available && !design.examples) { setBoardsData([]); return; }
     try {
       const res = await fetch(BOARDS_URL);
       const csv = await res.text();
-      setBoardsData(parseBoardsCSV(csv));
+      setBoardsData(parseBoardsCSV(csv).filter(photo => photo.year === (year2027 ? 2027 : 2026)));
     } catch (e) {
       // Silently fail for boards
     }
-  }, []);
+  }, [year2027, design.available, design.examples]);
 
   useEffect(() => {
     fetchSheetData();
@@ -363,26 +267,68 @@ export default function Calendar() {
     // auto-refresh every 60s
     const interval = setInterval(() => { fetchSheetData(); fetchBoardsData(); }, 60000);
     return () => clearInterval(interval);
-  }, [fetchSheetData]);
+  }, [fetchSheetData, fetchBoardsData]);
 
   useLayoutEffect(() => {
     const calendar = scrollRef.current;
+    setCurrentMonthIndex(initialMonthIndex);
+    activeMonthRef.current = initialMonthIndex;
+    setSelectedDay(null);
+    setSelectedAssignment(null);
+    setShowBoards(false);
+    setShowSchedule(false);
+    setShowEmails(false);
     if (calendar) {
-      calendar.scrollLeft = initialMonthIndex * calendar.clientWidth;
+      const first = calendar.children[0] as HTMLElement | undefined;
+      const month = calendar.children[initialMonthIndex] as HTMLElement | undefined;
+      calendar.scrollLeft = (month?.offsetLeft ?? 0) - (first?.offsetLeft ?? 0);
     }
     initialMonthTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [initialMonthIndex]);
+  }, [initialMonthIndex, year2027]);
+
+  useEffect(() => {
+    const calendar = scrollRef.current;
+    if (!calendar) return;
+    let previousWidth = calendar.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(previousWidth - calendar.clientWidth) < 1) return;
+      previousWidth = calendar.clientWidth;
+      const first = calendar.children[0] as HTMLElement | undefined;
+      const month = calendar.children[activeMonthRef.current] as HTMLElement | undefined;
+      if (first && month) calendar.scrollLeft = month.offsetLeft - first.offsetLeft;
+    });
+    observer.observe(calendar);
+    return () => observer.disconnect();
+  }, [year2027]);
+
+  useLayoutEffect(() => {
+    const calendar = scrollRef.current;
+    if (!calendar || !design.enabled) { if (calendar) calendar.style.height = ""; return; }
+    const month = calendar.children[currentMonthIndex] as HTMLElement | undefined;
+    if (!month) return;
+    const update = () => { calendar.style.height = month.getBoundingClientRect().height + "px"; };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(month);
+    return () => { observer.disconnect(); calendar.style.height = ""; };
+  }, [design.enabled, currentMonthIndex, year2027]);
 
   const handleScroll = () => {
     const calendar = scrollRef.current;
     if (!calendar?.clientWidth) return;
-    const idx = Math.round(calendar.scrollLeft / calendar.clientWidth);
+    const idx = Math.max(0, Math.min(MONTHS.length - 1, Math.round(calendar.scrollLeft / calendar.clientWidth)));
+    activeMonthRef.current = idx;
     setCurrentMonthIndex(idx);
   };
 
   const scrollToMonth = (idx: number) => {
-    if (!scrollRef.current) return;
-    scrollRef.current.scrollTo({ left: idx * scrollRef.current.clientWidth, behavior: "smooth" });
+    const calendar = scrollRef.current;
+    if (!calendar) return;
+    const first = calendar.children[0] as HTMLElement;
+    const month = calendar.children[idx] as HTMLElement;
+    if (!first || !month) return;
+    activeMonthRef.current = idx;
+    calendar.scrollTo({ left: month.offsetLeft - first.offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setCurrentMonthIndex(idx);
   };
 
@@ -403,51 +349,59 @@ export default function Calendar() {
 
 
   return (
-    <div className="relative min-h-screen flex flex-col" style={{ background: theme.bg }}>
+    <div className={"calendar-theme relative min-h-screen flex flex-col"+(design.enabled?" ceam-redesign":"")} data-theme={theme.name} style={{
+      background: year2027 ? "var(--ceam-page)" : theme.bg,
+      colorScheme: design.enabled ? (theme.dark ? "dark" : "light") : undefined,
+      ...(design.enabled ? themeVariables(theme) : {}),
+      ...(!year2027 && !design.enabled ? { "--ceam-accent": theme.from, "--ceam-accent-end": theme.to, "--ceam-heading": theme.dark ? theme.from : theme.to, "--ceam-page": theme.bg } : {}),
+    } as CSSProperties}>
+      {design.enabled && <ThemeDecorations effect={theme.decoration}/>}
       {/* Header */}
       <header className="sticky top-0 z-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-indigo-100 dark:border-gray-800 shadow-sm px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${theme.header} flex items-center justify-center text-white text-sm shadow-md`}>
-            📅
-          </div>
+          <button type="button" onClick={openLauncher} aria-label="Abrir painel de lançamento" className={`secret-launch-button w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br ${theme.header} flex items-center justify-center text-white text-sm shadow-md`}>
+            {design.enabled ? <Icon name="calendar" size={22}/> : <span aria-hidden="true">📅</span>}
+          </button>
           <div>
             <h1 className="text-base font-bold text-gray-900 dark:text-gray-100 leading-tight">Calendário CEAM</h1>
-            <p className="text-xs text-gray-400 dark:text-gray-500 leading-tight">Trabalhos · 2026</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 leading-tight">Trabalhos · {year2027 ? 2027 : 2026}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {design.enabled ? <ThemePicker themes={THEMES} selected={activeThemeIdx} onSelect={selectTheme}/> : (
           <button
             onClick={cycleTheme}
-            className="px-2 py-1.5 rounded-xl text-sm transition-all hover:scale-110"
+            className="topbar-icon px-2 py-1.5 rounded-xl text-sm transition-all hover:scale-110"
             title={`Tema: ${theme.name}`}
             style={{ filter: "drop-shadow(0 0 4px rgba(0,0,0,0.15))" }}
           >
-            🎨
+            {design.enabled ? <Icon name="theme"/> : "🎨"}
           </button>
+          )}
           <button
             onClick={fetchSheetData}
-            className="px-2 py-1.5 rounded-xl text-sm text-gray-400 dark:text-gray-500 hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all"
+            className="topbar-icon px-2 py-1.5 rounded-xl text-sm text-gray-400 dark:text-gray-500 hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all"
             title="Atualizar dados"
           >
-            🔄
+            {design.enabled ? <Icon name="refresh"/> : "🔄"}
           </button>
           <button
             onClick={() => setShowBoards(true)}
-            className={`hidden sm:block px-3 py-1.5 rounded-xl text-sm font-semibold bg-gradient-to-r ${theme.dot} text-white transition-all shadow-sm hover:shadow-md`}
+            className={`resource-action resource-action--primary hidden sm:block px-3 py-1.5 rounded-xl text-sm font-semibold bg-gradient-to-r ${theme.dot} text-white transition-all shadow-sm hover:shadow-md`}
           >
-            🖼️ Quadros e PDFs
+            {design.enabled ? <><Icon name="images"/><span>Quadros e PDFs</span></> : "🖼️ Quadros e PDFs"}
           </button>
           <button
             onClick={() => setShowSchedule(true)}
-            className="hidden sm:block px-3 py-1.5 rounded-xl text-sm font-semibold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all shadow-sm hover:shadow-md"
+            className="resource-action hidden sm:block px-3 py-1.5 rounded-xl text-sm font-semibold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all shadow-sm hover:shadow-md"
           >
-            🕐 Horários
+            {design.enabled ? <><Icon name="clock"/><span>Horários</span></> : "🕐 Horários"}
           </button>
           <button
             onClick={() => setShowEmails(true)}
-            className={`px-3 py-1.5 rounded-xl text-sm font-semibold bg-gradient-to-r ${theme.badge} text-white transition-all shadow-sm hover:shadow-md`}
+            className={`resource-action px-3 py-1.5 rounded-xl text-sm font-semibold bg-gradient-to-r ${theme.badge} text-white transition-all shadow-sm hover:shadow-md`}
           >
-            📧 Emails
+            {design.enabled ? <><Icon name="mail"/><span>Emails</span></> : "📧 Emails"}
           </button>
           {isOwner && (
             <button
@@ -461,18 +415,34 @@ export default function Calendar() {
             <button
               onClick={() => { setIsOwner(false); setEditMode(false); }}
               className="px-3 py-1.5 rounded-xl text-sm bg-red-50 dark:bg-red-950 text-red-400 hover:bg-red-100 dark:hover:bg-red-900 transition-colors"
-            >
-              Sair
-            </button>
+            ><span className="theme-label">Sair</span></button>
           )}
         </div>
       </header>
 
+      {design.enabled && <>
+        <section className="design-intro">
+          <div className="design-intro-copy">
+            <span>CEAM · NOSSO ANO, NOSSA HISTÓRIA</span>
+            <h2>{year2027 ? "Um novo capítulo começa aqui." : "Cada dia, uma nova possibilidade."}</h2>
+            <p>Trabalhos, materiais e encontros. Seu ano organizado em um só lugar.</p>
+          </div>
+          <div className="design-year-stamp"><Icon name="book" size={23}/><div><span>Ano letivo</span><strong>{year2027 ? "2027" : "2026"}</strong></div></div>
+        </section>
+        <nav className="design-quick-resources" aria-label="Recursos da turma">
+          <button onClick={()=>setShowBoards(true)}><Icon name="images"/><span className="theme-label">Materiais</span></button>
+          <button onClick={()=>setShowSchedule(true)}><Icon name="clock"/><span className="theme-label">Horários</span></button>
+          <button onClick={()=>setShowEmails(true)}><Icon name="mail"/><span className="theme-label">Emails</span></button>
+        </nav>
+      </>}
+
       {/* Month tabs */}
-      <div className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-b border-indigo-50 dark:border-gray-800 px-4 py-2.5 flex gap-2 overflow-x-auto hide-scrollbar">
+      <div className="month-tabs bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-b border-indigo-50 dark:border-gray-800 px-4 py-2.5 flex gap-2 overflow-x-auto hide-scrollbar" role="tablist" aria-label="Meses do calendário">
         {MONTHS.map((m, i) => (
           <button
             key={m.month}
+            role="tab"
+            aria-selected={currentMonthIndex === i}
             ref={i === initialMonthIndex ? initialMonthTabRef : undefined}
             onClick={() => scrollToMonth(i)}
             className={`px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
@@ -481,7 +451,7 @@ export default function Calendar() {
                 : "bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-indigo-50 dark:hover:bg-gray-700 hover:text-indigo-600 dark:hover:text-indigo-300 border border-gray-100 dark:border-gray-700"
             }`}
           >
-            {m.name}
+            <span className="theme-label">{m.name}</span>
           </button>
         ))}
 
@@ -498,15 +468,17 @@ export default function Calendar() {
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 flex overflow-x-auto snap-x snap-mandatory"
+        className="calendar-pager flex-1 flex overflow-x-auto snap-x snap-mandatory"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
-        {MONTHS.map((m) => (
+        {MONTHS.map((m, index) => (
           <MonthView
             key={`${m.year}-${m.month}`}
             year={m.year}
             month={m.month}
             monthName={m.name}
+            onPrevious={index > 0 ? () => scrollToMonth(index - 1) : undefined}
+            onNext={index < MONTHS.length - 1 ? () => scrollToMonth(index + 1) : undefined}
             sheetData={sheetData}
             colorData={sheetColors}
             theme={theme}
@@ -522,34 +494,32 @@ export default function Calendar() {
 
 
       {/* Lanche Coletivo */}
-      <div className="flex justify-center px-4 py-5 sm:py-6">
+      <div className="snack-footer flex justify-center px-4 py-5 sm:py-6">
         <a
           href="/lanche-coletivo.html"
-          className={`inline-flex min-h-[56px] w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-gradient-to-r ${theme.badge} px-6 py-4 text-base font-bold text-white shadow-md transition-all hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 sm:max-w-sm`}
+          className={`snack-link inline-flex min-h-[56px] w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-gradient-to-r ${theme.badge} px-6 py-4 text-base font-bold text-white shadow-md transition-all hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 sm:max-w-sm`}
         >
-          <span aria-hidden="true">🥪</span>
-          Lanche Coletivo
+          {design.enabled ? <>
+            <span className="design-snack-symbol"><Icon name="food"/></span>
+            <span className="design-snack-copy"><strong>Lanche coletivo</strong><span>Mais um motivo para reunir a turma.</span></span>
+          </> : <><span aria-hidden="true">🥪</span>Lanche Coletivo</>}
         </a>
       </div>
 
       {/* Mobile boards button */}
-      <div className="sm:hidden px-4 pt-3 pb-1 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-t border-gray-100 dark:border-gray-800">
+      <div className="boards-mobile sm:hidden px-4 pt-3 pb-1 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-t border-gray-100 dark:border-gray-800">
         <button
           onClick={() => setShowBoards(true)}
           className={`w-full py-3 rounded-2xl text-sm font-bold bg-gradient-to-r ${theme.dot} text-white active:scale-95 transition-all shadow-sm flex items-center justify-center gap-2`}
-        >
-          🖼️ Ver Quadros e PDFs
-        </button>
+        ><span className="theme-label">🖼️ Ver Quadros e PDFs</span></button>
       </div>
 
       {/* Mobile schedule button — shown below calendar on small screens */}
-      <div className="sm:hidden px-4 py-3 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm">
+      <div className="schedule-mobile sm:hidden px-4 py-3 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm">
         <button
           onClick={() => setShowSchedule(true)}
           className="w-full py-3 rounded-2xl text-sm font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all shadow-sm flex items-center justify-center gap-2"
-        >
-          🕐 Ver Horários das Aulas
-        </button>
+        ><span className="theme-label">🕐 Ver Horários das Aulas</span></button>
       </div>
 
       {/* Day detail modal */}
@@ -573,7 +543,7 @@ export default function Calendar() {
       {showEmails && <EmailsModal theme={theme} onClose={() => setShowEmails(false)} />}
 
       {/* Boards modal */}
-      {showBoards && <BoardsModal theme={theme} photos={boardsData} onClose={() => setShowBoards(false)} />}
+      {showBoards && <BoardsModal theme={theme} photos={boardsData} year={year2027 ? 2027 : 2026} month={MONTHS[currentMonthIndex]?.month ?? 1} onClose={() => setShowBoards(false)} />}
 
       {/* Schedule modal */}
       {showSchedule && <ScheduleModal theme={theme} onClose={() => setShowSchedule(false)} />}
@@ -594,9 +564,7 @@ export default function Calendar() {
           <button
             onClick={handleOwnerLogin}
             className="w-full bg-indigo-600 text-white py-2 rounded-lg font-medium hover:bg-indigo-700"
-          >
-            Entrar
-          </button>
+          ><span className="theme-label">Entrar</span></button>
         </Modal>
       )}
     </div>
@@ -606,14 +574,17 @@ export default function Calendar() {
 // ─── Month View ───────────────────────────────────────────────────────────────
 
 function MonthView({
-  year, month, monthName, sheetData, colorData, theme, onDayClick,
+  year, month, monthName, sheetData, colorData, theme, onDayClick, onPrevious, onNext,
 }: {
   year: number; month: number; monthName: string;
   sheetData: SheetData;
   colorData: ColorData;
   theme: Theme;
   onDayClick: (day: number) => void;
+  onPrevious?: () => void; onNext?: () => void;
 }) {
+  const design = useDesignPreview();
+  const activityCount = Object.entries(sheetData).filter(([key])=>key.startsWith(year+"-"+month+"-")).reduce((total,[,items])=>total+items.length,0);
   const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfMonth(year, month);
   const cells: (number | null)[] = [];
@@ -624,21 +595,25 @@ function MonthView({
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() + 1 === month;
 
   return (
-    <div className="min-w-full snap-start flex flex-col p-4">
-      <div className="mb-5 text-center">
+    <div className="month-view w-full max-w-full min-w-0 flex-none snap-start flex flex-col p-4" aria-label={`${monthName} de ${year}`}>
+      <div className="month-heading mb-5 text-center">
+        {design.enabled && <button className="design-month-prev" onClick={onPrevious} disabled={!onPrevious} aria-label="Mês anterior"><span className="theme-label">Anterior</span></button>}
         <h2 className={`text-3xl font-extrabold bg-gradient-to-r ${theme.text} bg-clip-text text-transparent`}>
           {monthName}
         </h2>
-        <p className="text-sm text-gray-400 dark:text-gray-500 font-medium">{year}</p>
+        {design.enabled ? <div className="design-month-meta"><span><span className="theme-label">{year}</span></span><span>{activityCount ? activityCount+" atividade"+(activityCount===1?"":"s") : "Seu mês, novas possibilidades"}</span></div>
+          : <p className="text-sm text-gray-400 dark:text-gray-500 font-medium">{year}</p>}
+        {year === 2027 && <p className="month-message">{MONTH_MESSAGES[month]}</p>}
+        {design.enabled && <button className="design-month-next" onClick={onNext} disabled={!onNext} aria-label="Próximo mês"><span className="theme-label">Próximo</span></button>}
       </div>
-      <div className="grid grid-cols-7 mb-2 bg-white/60 dark:bg-gray-900/40 rounded-xl px-1 py-1 border border-indigo-50 dark:border-gray-800">
+      <div className="weekday-strip grid grid-cols-7 mb-2 bg-white/60 dark:bg-gray-900/40 rounded-xl px-1 py-1 border border-indigo-50 dark:border-gray-800">
         {DAY_NAMES.map((d) => (
-          <div key={d} className="text-center text-xs font-bold text-gray-400 dark:text-gray-500 py-1">{d}</div>
+          <div key={d} className="text-center text-xs font-bold text-gray-400 dark:text-gray-500 py-1"><span className="theme-label">{d}</span></div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="calendar-day-grid grid grid-cols-7 gap-1.5">
         {cells.map((day, i) => {
-          if (!day) return <div key={`empty-${i}`} />;
+          if (!day) return <div className="calendar-empty" key={`empty-${i}`} aria-hidden="true"/>;
           const key = dayKey(year, month, day);
           const assignments = sheetData[key] ?? [];
           const hasAssignments = assignments.length > 0;
@@ -648,6 +623,11 @@ function MonthView({
           return (
             <button
               key={day}
+              data-day-parity={day % 2 ? "odd" : "even"}
+              data-weekend={i % 7 === 0 || i % 7 === 6}
+              data-has-color={!!bgColor}
+              data-today={isToday}
+              aria-label={`${day} de ${monthName} de ${year}${hasAssignments ? `, ${assignments.length} atividade(s)` : ""}`}
               onClick={() => onDayClick(day)}
               className={`
                 day-cell relative aspect-square flex flex-col items-center justify-start pt-1.5 rounded-xl text-sm font-medium
@@ -658,10 +638,15 @@ function MonthView({
               `}
               style={bgColor ? { backgroundColor: bgColor } : {}}
             >
-              <span className={`text-xs font-bold ${bgColor ? "text-gray-700" : "text-gray-700 dark:text-gray-200"}`}>
-                {day}
+              <span className={`day-number text-xs font-bold ${bgColor ? "text-gray-700" : "text-gray-700 dark:text-gray-200"}`}>
+                <span className="theme-label">{day}</span>
               </span>
-              {hasAssignments && (
+              {hasAssignments && (design.enabled ?
+                <div className="design-event-preview">
+                  <i className="design-event-dot" aria-hidden="true"/>
+                  <p>{assignments[0].title}</p>
+                  {assignments.length > 1 && <span>+{assignments.length - 1}<span className="design-event-more-label"> atividade{assignments.length > 2 ? "s" : ""}</span></span>}
+                </div> :
                 <div className="flex flex-wrap justify-center gap-0.5 mt-1">
                   {assignments.slice(0, 3).map((_, idx) => (
                     <div key={idx} className={`w-1.5 h-1.5 rounded-full bg-gradient-to-br ${theme.dot}`} />
@@ -673,6 +658,11 @@ function MonthView({
           );
         })}
       </div>
+      {year === 2027 && month === 12 && <article className="farewell-card">
+        <span>CEAM · TURMA DE 2027</span>
+        <h3>Até aqui, juntos.</h3>
+        {FAREWELL.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+      </article>}
     </div>
   );
 }
@@ -694,23 +684,21 @@ function DayModal({
   const assignments = sheetData[dayKey(year, month, day)] ?? [];
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
+    <div className="ceam-modal-overlay fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="bg-white dark:bg-gray-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[80vh] flex flex-col overflow-hidden"
+        className="ceam-dialog bg-white dark:bg-gray-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[80vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`bg-gradient-to-r ${theme.header} px-5 py-5 flex items-center justify-between`}>
+        <div className={`ceam-dialog-head bg-gradient-to-r ${theme.header} px-5 py-5 flex items-center justify-between`}>
           {selectedAssignment ? (
-            <button onClick={onBackFromAssignment} className="text-white/90 font-semibold flex items-center gap-1 hover:text-white transition-colors">
-              ← Voltar
-            </button>
+            <button onClick={onBackFromAssignment} className="text-white/90 font-semibold flex items-center gap-1 hover:text-white transition-colors"><span className="theme-label">← Voltar</span></button>
           ) : (
             <div>
               <h3 className="text-xl font-bold text-white">{day} de {monthName}</h3>
               <p className="text-white/60 text-sm">{year}</p>
             </div>
           )}
-          <button onClick={onClose} className="text-white/70 hover:text-white text-xl w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">✕</button>
+          <button aria-label="Fechar" onClick={onClose} className="text-white/70 hover:text-white text-xl w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"><span className="theme-label">✕</span></button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {selectedAssignment ? (
@@ -745,7 +733,7 @@ function AssignmentList({ assignments, theme, onSelect }: { assignments: Assignm
         >
           <div className="flex items-center gap-3">
             <div className={`w-7 h-7 rounded-xl bg-gradient-to-br ${theme.dot} flex items-center justify-center text-white text-xs font-bold shadow-sm`}>
-              {idx + 1}
+              <span className="theme-label">{idx + 1}</span>
             </div>
             <span className="font-semibold text-gray-800 dark:text-gray-100">{a.title}</span>
             {a.image && <span title="Tem foto" className="text-xs">📷</span>}
@@ -777,9 +765,9 @@ function AssignmentDetail({ assignment, theme }: { assignment: Assignment; theme
           />
         </a>
       )}
-      <div className="bg-indigo-50 dark:bg-gray-700/60 rounded-2xl p-4 border border-indigo-100 dark:border-gray-600">
-        <p className="text-xs text-indigo-400 dark:text-indigo-300 uppercase font-bold mb-2 tracking-wider">Descrição</p>
-        <div className="prose prose-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
+      <div className="assignment-description bg-indigo-50 dark:bg-gray-700/60 rounded-2xl p-4 border border-indigo-100 dark:border-gray-600">
+        <p className="assignment-description-label text-xs text-indigo-400 dark:text-indigo-300 uppercase font-bold mb-2 tracking-wider">Descrição</p>
+        <div className="assignment-description-body prose prose-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
           {assignment.description || <span className="text-gray-400 dark:text-gray-500 italic">Sem descrição.</span>}
         </div>
       </div>
@@ -791,17 +779,17 @@ function AssignmentDetail({ assignment, theme }: { assignment: Assignment; theme
 
 function EmailsModal({ theme, onClose }: { theme: Theme; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
+    <div className="ceam-modal-overlay fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="bg-white dark:bg-gray-800 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden"
+        className="ceam-dialog bg-white dark:bg-gray-800 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`bg-gradient-to-r ${theme.emailHeader} px-5 py-5 flex items-center justify-between`}>
+        <div className={`ceam-dialog-head bg-gradient-to-r ${theme.emailHeader} px-5 py-5 flex items-center justify-between`}>
           <div>
             <h3 className="text-xl font-bold text-white">Emails dos Professores</h3>
             <p className="text-white/70 text-sm">Clique para enviar uma mensagem</p>
           </div>
-          <button onClick={onClose} className="text-white/70 hover:text-white text-xl w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">✕</button>
+          <button aria-label="Fechar" onClick={onClose} className="text-white/70 hover:text-white text-xl w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"><span className="theme-label">✕</span></button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-2.5">
           {PROFESSORS.map((p) => (
@@ -811,7 +799,7 @@ function EmailsModal({ theme, onClose }: { theme: Theme; onClose: () => void }) 
               className="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-700/60 border border-gray-100 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all shadow-sm hover:shadow group"
             >
               <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${theme.dot} flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0`}>
-                {p.name[0]}
+                <span className="theme-label">{p.name[0]}</span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm">{p.name}</p>
@@ -903,26 +891,24 @@ type ScheduleRow = { time: string; recreio?: boolean } & Partial<Record<typeof D
 function ScheduleModal({ theme, onClose }: { theme: Theme; onClose: () => void }) {
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
+      className="ceam-modal-overlay fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-gray-800 w-full sm:max-w-5xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        className="ceam-dialog bg-white dark:bg-gray-800 w-full sm:max-w-5xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
         style={{ maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className={`bg-gradient-to-r ${theme.header} px-5 py-5 flex items-center justify-between shrink-0`}>
+        <div className={`ceam-dialog-head bg-gradient-to-r ${theme.header} px-5 py-5 flex items-center justify-between shrink-0`}>
           <div>
             <h3 className="text-xl font-bold text-white">🕐 Horários das Aulas</h3>
             <p className="text-white/60 text-sm">Grade semanal · CEAM 2026</p>
           </div>
-          <button
+          <button aria-label="Fechar"
             onClick={onClose}
             className="text-white/70 hover:text-white text-xl w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-          >
-            ✕
-          </button>
+          ><span className="theme-label">✕</span></button>
         </div>
 
         {/* Table — desktop */}
@@ -1008,14 +994,14 @@ const MONTH_NAMES_FULL: Record<number, string> = {
   9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro",
 };
 
-function BoardsModal({ theme, photos, onClose }: { theme: Theme; photos: BoardPhoto[]; onClose: () => void }) {
+function BoardsModal({ theme, photos, onClose, year, month }: { theme: Theme; photos: BoardPhoto[]; onClose: () => void; year?:number;month?:number }) {
   const today = new Date();
-  const currentMonth = today.getMonth() + 1;
-  const currentYear = today.getFullYear();
+  const currentMonth = month ?? today.getMonth() + 1;
+  const currentYear = year ?? today.getFullYear();
 
   const [activeTab, setActiveTab] = useState<"fotos" | "pdfs">("fotos");
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
-  const [selectedYear] = useState(currentYear);
+  const [selectedYear, setSelectedYear] = useState(currentYear);
   const [lightbox, setLightbox] = useState<BoardPhoto | null>(null);
 
   const quadros = photos.filter((p) => p.tipo !== "pdf");
@@ -1035,48 +1021,44 @@ function BoardsModal({ theme, photos, onClose }: { theme: Theme; photos: BoardPh
   return (
     <>
       <div
-        className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
+        className="ceam-modal-overlay fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       >
         <div
-          className="bg-white dark:bg-gray-800 w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+          className="ceam-dialog bg-white dark:bg-gray-800 w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
           style={{ maxHeight: "90vh" }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className={`bg-gradient-to-r ${theme.header} px-5 py-5 flex items-center justify-between shrink-0`}>
+          <div className={`ceam-dialog-head bg-gradient-to-r ${theme.header} px-5 py-5 flex items-center justify-between shrink-0`}>
             <div>
               <h3 className="text-xl font-bold text-white">🖼️ Quadros e PDFs</h3>
               <p className="text-white/70 text-sm">Organizados por mês</p>
             </div>
-            <button
+            <button aria-label="Fechar"
               onClick={onClose}
               className="text-white/70 hover:text-white text-xl w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-            >✕</button>
+            ><span className="theme-label">✕</span></button>
           </div>
 
           {/* Fotos / PDFs tabs */}
           <div className="flex gap-2 px-4 pt-3 shrink-0">
             <button
-              onClick={() => { setActiveTab("fotos"); setSelectedMonth(currentMonth); }}
+              onClick={() => { setActiveTab("fotos"); setSelectedMonth(currentMonth); setSelectedYear(currentYear); }}
               className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${
                 activeTab === "fotos"
                   ? `bg-gradient-to-r ${theme.tab} text-white shadow-md`
                   : "bg-gray-100 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
               }`}
-            >
-              🖼️ Fotos
-            </button>
+            ><span className="theme-label">🖼️ Fotos</span></button>
             <button
-              onClick={() => { setActiveTab("pdfs"); setSelectedMonth(currentMonth); }}
+              onClick={() => { setActiveTab("pdfs"); setSelectedMonth(currentMonth); setSelectedYear(currentYear); }}
               className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${
                 activeTab === "pdfs"
                   ? `bg-gradient-to-r ${theme.tab} text-white shadow-md`
                   : "bg-gray-100 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
               }`}
-            >
-              📄 PDFs
-            </button>
+            ><span className="theme-label">📄 PDFs</span></button>
           </div>
 
           {/* Month tabs */}
@@ -1085,14 +1067,14 @@ function BoardsModal({ theme, photos, onClose }: { theme: Theme; photos: BoardPh
               {availableMonths.map((m) => (
                 <button
                   key={`${m.year}-${m.month}`}
-                  onClick={() => setSelectedMonth(m.month)}
+                  onClick={() => { setSelectedMonth(m.month); setSelectedYear(m.year); }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                     selectedMonth === m.month && selectedYear === m.year
                       ? "bg-gray-800 dark:bg-gray-600 text-white shadow-md"
                       : "bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700"
                   }`}
                 >
-                  {MONTH_NAMES_FULL[m.month]}
+                  <span className="theme-label">{MONTH_NAMES_FULL[m.month]} {m.year}</span>
                 </button>
               ))}
             </div>
@@ -1205,9 +1187,7 @@ function BoardsModal({ theme, photos, onClose }: { theme: Theme; photos: BoardPh
               <button
                 onClick={() => setLightbox(null)}
                 className="px-4 py-2 bg-white/20 text-white rounded-xl text-sm font-semibold hover:bg-white/30 transition-colors"
-              >
-                Fechar
-              </button>
+              ><span className="theme-label">Fechar</span></button>
             </div>
           </div>
         </div>
@@ -1215,3 +1195,4 @@ function BoardsModal({ theme, photos, onClose }: { theme: Theme; photos: BoardPh
     </>
   );
 }
+

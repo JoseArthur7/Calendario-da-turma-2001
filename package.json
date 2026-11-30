@@ -8,7 +8,14 @@
     "dev:frontend": "vite --open",
     "dev:backend": "convex dev",
     "build": "vite build",
-    "lint": "tsc -p convex -noEmit --pretty false && tsc -p . -noEmit --pretty false && convex dev --once && vite build"
+    "lint": "tsc -p convex -noEmit --pretty false && tsc -p . -noEmit --pretty false && convex dev --once && vite build",
+    "check": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p convex/tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "node scripts/test-build.mjs && node --test tests/control.test.mjs tests/phone-preview.test.mjs",
+    "verify": "npm run check && npm run build && npm test",
+    "test:site": "vite --mode sandbox --host 127.0.0.1 --port 5173 --strictPort",
+    "preview:file": "npm run build && node scripts/test-build.mjs && node scripts/build-test-preview.mjs",
+    "preview:visual": "npm run build && node scripts/test-build.mjs && node scripts/build-test-preview.mjs --design",
+    "preview:phone": "npm run preview:visual && node scripts/build-phone-preview.mjs"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.80",

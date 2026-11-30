@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as calendar from "../calendar.js";
 import type * as http from "../http.js";
 import type * as router from "../router.js";
+import type * as siteControl from "../siteControl.js";
 
 import type {
   ApiFromModules,
@@ -24,6 +25,7 @@ declare const fullApi: ApiFromModules<{
   calendar: typeof calendar;
   http: typeof http;
   router: typeof router;
+  siteControl: typeof siteControl;
 }>;
 
 /**
@@ -53,3 +55,4 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {};
+
