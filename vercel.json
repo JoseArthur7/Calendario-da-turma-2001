@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/app-manifest.js": {
+      "includeFiles": "public/lanche-coletivo-config.js"
+    }
+  },
+  "rewrites": [
+    { "source": "/manifest.json", "destination": "/api/app-manifest" }
+  ]
+}

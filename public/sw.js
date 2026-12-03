@@ -13,6 +13,47 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 const CACHE_NAME = "calendario-2001-v1";
+const IDENTITY_CACHE = "ceam-app-identity-v1";
+let identityWrite = Promise.resolve();
+
+async function rememberedIdentity() {
+  try {
+    const saved = await caches.match("/__ceam_app_identity__");
+    return saved ? (await saved.json()).year2027 === true : false;
+  } catch { return false; }
+}
+function rememberIdentity(nextYear) {
+  // Serialize messages from multiple tabs so a late 2026 write cannot win.
+  identityWrite = identityWrite.catch(() => {}).then(async () => {
+    // The year switch is permanent; a slow old tab must not revert the new logo.
+    const year2027 = nextYear || await rememberedIdentity();
+    const cache = await caches.open(IDENTITY_CACHE);
+    await cache.put("/__ceam_app_identity__", new Response(JSON.stringify({ year2027 }), {
+      headers: { "Content-Type": "application/json" },
+    }));
+  });
+  return identityWrite;
+}
+self.addEventListener("message", event => {
+  if (event.data?.type !== "CEAM_APP_IDENTITY" || typeof event.data.year2027 !== "boolean") return;
+  event.waitUntil(rememberIdentity(event.data.year2027));
+});
+
+async function notificationIdentity() {
+  try {
+    const response = await fetch("/manifest.json", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+    if (!response.ok) throw new Error("Manifest unavailable");
+    const manifest = await response.json();
+    const icon = manifest.icons?.[0]?.src;
+    if (!["/icon-192.png", "/icons/2026/icon-192.png", "/icons/2027/icon-192.png"].includes(icon)) throw new Error("Unexpected icon");
+    await rememberIdentity(icon === "/icons/2027/icon-192.png");
+    return { icon, name: manifest.name };
+  } catch {
+    return await rememberedIdentity()
+      ? { icon: "/icons/2027/icon-192.png", name: "Calendário 3001" }
+      : { icon: "/icons/2026/icon-192.png", name: "Calendário 2001" };
+  }
+}
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -21,7 +62,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== IDENTITY_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -37,13 +78,14 @@ self.addEventListener("fetch", (event) => {
 });
 
 // Background push notifications via Firebase
-messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "Calendário 2001";
+messaging.onBackgroundMessage(async (payload) => {
+  const identity = await notificationIdentity();
+  const title = payload.notification?.title || identity.name;
   const body = payload.notification?.body || "Novo trabalho adicionado!";
-  self.registration.showNotification(title, {
+  return self.registration.showNotification(title, {
     body,
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: identity.icon,
+    badge: identity.icon,
     vibrate: [200, 100, 200],
     data: { url: "/" },
   });

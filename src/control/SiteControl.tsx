@@ -8,6 +8,7 @@ import { readLocal, writeLocal } from "./storage";
 import { pendingControlAnimation, createSteelAnimationDeadline } from "../../shared/control.mjs";
 import "./control.css";
 import { DesignYearProvider, useDesignPreview } from "../design/DesignPreview";
+import AppIdentity from "../pwa/AppIdentity";
 
 const ControlContext = createContext({ year2027: false, openLauncher: () => {} });
 export const useCalendarControl = () => useContext(ControlContext);
@@ -124,6 +125,7 @@ function ControlShell({ children, control, testing = false }: {
     ? async () => ({ ok: false, message: "Para testar códigos, abra a versão local com npm run test:site." })
     : control.authorize;
   return <ControlContext.Provider value={{ year2027, openLauncher }}>
+    <AppIdentity year2027={year2027} enabled={ready && !testing && !preview} />
     {!ready && <div className="control-loading" role="status"><span className="loading-calendar">📅</span><strong>Calendário CEAM</strong><p>Conectando ao calendário…</p><i /></div>}
     {ready && <div className={"calendar-surface " + (year2027 ? "year-gold" : "")} ref={surface} aria-hidden={blocking || undefined}><DesignYearProvider year2027={year2027}>{children}</DesignYearProvider></div>}
     {ready && !control.online && !locked && <div className="control-offline" role="status">Sem conexão com o controle · usando o último estado salvo</div>}

@@ -9,7 +9,7 @@
     "build": "vite build",
     "lint": "npm run check && npm run build",
     "check": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
-    "test": "node scripts/test-build.mjs && node --test tests/control.test.mjs tests/phone-preview.test.mjs tests/supabase-control.test.mjs",
+    "test": "node scripts/test-build.mjs && node --test tests/control.test.mjs tests/phone-preview.test.mjs tests/supabase-control.test.mjs tests/app-identity.test.mjs",
     "verify": "npm run check && npm run build && npm test",
     "test:site": "vite --mode sandbox --host 127.0.0.1 --port 5173 --strictPort",
     "preview:file": "npm run build && node scripts/test-build.mjs && node scripts/build-test-preview.mjs",

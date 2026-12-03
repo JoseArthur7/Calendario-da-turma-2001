@@ -48,6 +48,18 @@ A sequência de quebra está em `src/control/YearTransition.tsx`, com geometria 
 
 A logo original está em `public/ceam-lock-logo.png`, sem edição ou recompressão. SHA-256: `a6047076f93e58d8190a1ae46b91abccf0ae78e1fc8621a0dd09dffe0ff523ba`.
 
+## Ícone do aplicativo na virada de 2027
+
+O aplicativo mantém a logo azul **2001** até a ativação global de 2027. Depois, oferece a logo dourada **3001**, com nome, favicon, ícone do iPhone e ícones das notificações correspondentes. O ambiente de demonstração não altera a identidade do aplicativo instalado.
+
+`/manifest.json` conserva o endereço do manifesto anterior, mas agora é servido pela função Vercel `api/app-manifest.js`, que consulta apenas o estado de leitura do Supabase existente. `vercel.json` faz o encaminhamento; não coloque novamente um arquivo estático em `public/manifest.json`, pois ele impediria essa consulta. Não é necessário executar SQL nem configurar variáveis novas. Uma falha usa o último manifesto válido na instância; sem histórico, a função responde 503 para evitar uma troca incorreta de logo.
+
+As regras ficam em `shared/app-identity.mjs`. Os PNGs de instalação estão em `public/icons/2026/` e `public/icons/2027/`, nos tamanhos reais de 192 e 512 pixels. Os novos arquivos originais, recebidos com 1254 pixels, estão preservados sem alteração em `assets/icon-sources/2027/`. Os ícones antigos na raiz de `public/` continuam disponíveis para versões anteriores.
+
+A troca do ícone já instalado depende do navegador e do sistema. No Chrome compatível, a pessoa pode precisar aceitar a atualização do aplicativo; no iPhone, pode ser necessário remover o atalho e adicioná-lo novamente. O site não consegue forçar uma troca imediata na tela inicial. `id`, `start_url`, `scope` e o endereço do manifesto permanecem estáveis para atualizar o mesmo aplicativo.
+
+Para testar sem ativar 2027 no site real, execute `npm run verify`: os testes simulam os dois estados no handler real do manifesto, verificam tamanhos dos PNGs, metadados, notificações e comportamento sem conexão. Após publicar, `/manifest.json` deve continuar mostrando a turma 2001 enquanto o estado global estiver em 2026.
+
 ## Testar sem mudar o site público
 
 - `npm ci` instala as dependências; `npm run verify` verifica tipos, build e testes locais.

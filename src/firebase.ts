@@ -60,7 +60,7 @@ export function setupForegroundNotifications() {
       if (title && Notification.permission === "granted") {
         new Notification(title, {
           body: body ?? "",
-          icon: "/icon-192.png",
+          icon: document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href || "/icon-192.png",
         });
       }
     });

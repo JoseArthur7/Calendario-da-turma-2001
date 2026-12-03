@@ -1,12 +1,24 @@
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { sandboxPlugin } from "./scripts/sandbox-plugin";
+import { appManifest } from "./shared/app-identity.mjs";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    {
+      name: "ceam-local-manifest",
+      configureServer(server: ViteDevServer) {
+        server.middlewares.use((request, response, next) => {
+          if (request.url?.split("?")[0] !== "/manifest.json") return next();
+          response.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+          response.setHeader("Cache-Control", "no-store");
+          response.end(JSON.stringify(appManifest(false)));
+        });
+      },
+    },
     mode === "sandbox" ? sandboxPlugin() : null,
     // The code below enables dev tools like taking screenshots of your site
     // while it is being developed on chef.convex.dev.
