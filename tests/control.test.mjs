@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { CODE_HASHES } from "../.qa/security.mjs";
 import { readLocal, writeLocal } from "../.qa/storage.mjs";
-import { INITIAL_STATE, calendarMonths, firstMonthIndex, openingMonthIndex, nextControlState } from "../shared/control.mjs";
+import { INITIAL_STATE, calendarMonths, firstMonthIndex, openingMonthIndex, nextControlState, pendingControlAnimation, createSteelAnimationDeadline } from "../shared/control.mjs";
 import { createSandboxCommands } from "../scripts/sandbox-commands.mjs";
 import { cardFragments, stripFragments, crackNetwork, fallPosition, YEAR_TIMING } from "../.qa/cinematic.mjs";
 
@@ -25,6 +25,42 @@ test("repeated activations are idempotent",()=>{
   const lock=nextControlState(once,"lock");
   assert.deepEqual(nextControlState(lock,"lock"),lock);
   assert.equal(nextControlState(lock,"unlock").year2027,true);
+});
+
+test("production visitors enter an unlocked calendar directly even after historical unlocks", () => {
+  const state = { ...INITIAL_STATE, revision: 8, lockRevision: 7, unlockRevision: 8 };
+  for (const seen of [() => 0, () => 8]) {
+    assert.equal(pendingControlAnimation(state, { locked: false, seen }), null);
+    assert.equal(pendingControlAnimation(state, { locked: false, testing: false, seen }), null);
+  }
+  const owner = { ...state, locked: true };
+  assert.equal(pendingControlAnimation(owner, { locked: false, seen: () => 0 }), null);
+});
+
+test("removing the production entrance does not suppress locks, graduation or demo unlocks", () => {
+  const state = { ...INITIAL_STATE, revision: 3, year2027: true, graduationRevision: 1, lockRevision: 2, unlockRevision: 3 };
+  assert.equal(pendingControlAnimation(state, { locked: true, seen: () => 0 }), "lock");
+  assert.equal(pendingControlAnimation(state, { locked: false, seen: () => 0 }), "graduate");
+  assert.equal(pendingControlAnimation(state, { locked: false, testing: true, seen: () => 0 }), "unlock");
+  assert.equal(pendingControlAnimation(state, { locked: false, seen: () => 3 }), null);
+});
+
+test("frequent server renders cannot postpone the end of a steel transition", () => {
+  const jobs = [];
+  const deadline = createSteelAnimationDeadline((fn, delay) => {
+    const job = { fn, delay, cancelled: false }; jobs.push(job); return job;
+  }, job => { job.cancelled = true; });
+  let completed = -1;
+  for (let render = 0; render < 100; render++)
+    deadline.update("unlock", () => { completed = render; });
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].delay, 2200);
+  assert.equal(jobs[0].cancelled, false);
+  jobs[0].fn(); assert.equal(completed, 99);
+  deadline.update(null, () => {});
+  deadline.update("lock", () => {}, true);
+  assert.equal(jobs[1].delay, 300);
+  deadline.dispose(); assert.equal(jobs[1].cancelled, true);
 });
 test("the exact original logo is preserved and server hashes never ship to browsers",()=>{
   assert.equal(createHash("sha256").update(readFileSync("public/ceam-lock-logo.png")).digest("hex"),"a6047076f93e58d8190a1ae46b91abccf0ae78e1fc8621a0dd09dffe0ff523ba");

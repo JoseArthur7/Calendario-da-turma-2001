@@ -5,6 +5,7 @@ import { IS_TEST_MODE } from "./environment";
 import CodeConsole from "./CodeConsole";
 import { SteelBars, YearTransition, type AnimationKind } from "./Transitions";
 import { readLocal, writeLocal } from "./storage";
+import { pendingControlAnimation, createSteelAnimationDeadline } from "../../shared/control.mjs";
 import "./control.css";
 import { DesignYearProvider, useDesignPreview } from "../design/DesignPreview";
 
@@ -37,6 +38,8 @@ function ControlShell({ children, control, testing = false }: {
   const surface = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const testSeen = useRef<Record<string, number>>({});
+  const steelDeadline = useRef<ReturnType<typeof createSteelAnimationDeadline> | null>(null);
+  if (!steelDeadline.current) steelDeadline.current = createSteelAnimationDeadline();
   const seen = (key: string) => testing ? testSeen.current[key] ?? 0 : readLocal<number>("ceam_seen_" + key, 0);
   const { state, ready } = control;
   const realLocked = ready && state.locked && !state.ownerAllowed;
@@ -49,15 +52,10 @@ function ControlShell({ children, control, testing = false }: {
 
   useEffect(() => {
     if (!ready || animation || launcher || unlockForm || preview) return;
-    // A pending graduation waits until the lock has actually been released.
-    if (realLocked && state.lockRevision > seen("lock")) {
-      setAnimation("lock");
-    } else if (!realLocked && state.unlockRevision > seen("unlock")) {
-      setAnimation("unlock");
-    } else if (!realLocked && state.year2027 && state.graduationRevision > seen("graduate")) {
-      setRebuilt(false); setAnimation("graduate");
-    }
-  }, [ready, state, realLocked, animation, launcher, unlockForm, preview]);
+    const next = pendingControlAnimation(state, { locked: realLocked, testing, seen });
+    if (next === "graduate") setRebuilt(false);
+    if (next) setAnimation(next);
+  }, [ready, state, realLocked, animation, launcher, unlockForm, preview, testing]);
 
   const finishAnimation = useCallback(() => {
     if (!preview && animation) {
@@ -68,10 +66,9 @@ function ControlShell({ children, control, testing = false }: {
     setAnimation(null);
   }, [preview, animation, state, testing]);
   useEffect(() => {
-    if (animation !== "lock" && animation !== "unlock") return;
-    const timer = setTimeout(finishAnimation, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : animation === "lock" ? 2000 : 2200);
-    return () => clearTimeout(timer);
-  }, [animation, finishAnimation]);
+    steelDeadline.current!.update(animation, finishAnimation, matchMedia("(prefers-reduced-motion: reduce)").matches);
+  });
+  useEffect(() => () => steelDeadline.current!.dispose(), []);
 
   // A global lock takes priority over an open calendar modal or launcher.
   useEffect(() => {
@@ -144,10 +141,10 @@ function ControlShell({ children, control, testing = false }: {
         {!control.online && <p className="lock-connection">Sem conexão · o desbloqueio precisa do servidor.</p>}
       </div>
     </section>}
-    {animation === "unlock" && <div className="unlock-transition" role="status" aria-label="Acesso liberado"><SteelBars opening animate /><span>ACESSO LIBERADO</span></div>}
+    {(testing || preview) && animation === "unlock" && <div className="unlock-transition" role="status" aria-label="Acesso liberado"><SteelBars opening animate /><span>ACESSO LIBERADO</span></div>}
     {animation === "graduate" && <YearTransition onRebuild={() => { design.setEnabled(true); setRebuilt(true); if (preview) setPreviewYear(true); }} onDone={finishAnimation} />}
     {launcher && <CodeConsole scope="launch" onClose={() => setLauncher(false)} onComplete={() => setLauncher(false)} authorize={authorize} execute={control.execute} preview={preview || testing} />}
-    {unlockForm && locked && <CodeConsole scope="unlock" onClose={() => setUnlockForm(false)} onComplete={effect => { setUnlockForm(false); if (effect === "owner") setAnimation("unlock"); }} authorize={authorize} execute={control.execute} preview={preview || testing} />}
+    {unlockForm && locked && <CodeConsole scope="unlock" onClose={() => setUnlockForm(false)} onComplete={effect => { setUnlockForm(false); if (effect === "owner" && (testing || preview)) setAnimation("unlock"); }} authorize={authorize} execute={control.execute} preview={preview || testing} />}
     {testing && <aside className={"sandbox-notice"+(design.available?" design-review-bar":"")} aria-label="Ambiente de teste">
       <div><strong>{design.available?"PRÉVIA VISUAL":"AMBIENTE DE TESTE"}</strong><span>{design.available?"Dados fictícios · site público intacto.":"Nada aqui altera o site público."}</span></div>
       {design.available && <>

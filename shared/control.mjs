@@ -20,6 +20,34 @@ export function nextControlState(current, effect) {
 export function ownerSessionValid(session, state, now) {
   return !!session && session.expiresAt > now && session.lockRevision === state.lockRevision;
 }
+
+// Production opens the calendar directly after unlocking. Historical unlock revisions
+// must never display an entrance overlay for new or returning visitors.
+export function pendingControlAnimation(state, { locked, testing = false, seen }) {
+  if (locked && state.lockRevision > seen("lock")) return "lock";
+  if (!locked && testing && state.unlockRevision > seen("unlock")) return "unlock";
+  if (!locked && state.year2027 && state.graduationRevision > seen("graduate")) return "graduate";
+  return null;
+}
+
+// Update the completion callback without moving the deadline on every poll/render.
+export function createSteelAnimationDeadline(schedule = setTimeout, cancel = clearTimeout) {
+  let current = null, timer = null, finish = () => {};
+  return {
+    update(animation, onDone, reducedMotion = false) {
+      finish = onDone;
+      const next = animation === "lock" || animation === "unlock" ? animation : null;
+      if (next === current) return;
+      if (timer !== null) cancel(timer);
+      timer = null; current = next;
+      if (next) timer = schedule(() => { timer = null; finish(); }, reducedMotion ? 300 : next === "lock" ? 2000 : 2200);
+    },
+    dispose() {
+      if (timer !== null) cancel(timer);
+      timer = null; current = null;
+    },
+  };
+}
 export const MONTH_NAMES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
