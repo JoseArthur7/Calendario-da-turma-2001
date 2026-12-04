@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import SiteControl from "./control/SiteControl";
+import SiteControl, { useCalendarControl } from "./control/SiteControl";
 import { IS_TEST_MODE } from "./control/environment";
 function loadScript(src: string) {
   return new Promise<void>((resolve,reject) => {
@@ -12,6 +12,7 @@ function loadScript(src: string) {
 let initialized = false;
 function Snack() {
   const surface=useRef<HTMLDivElement>(null);
+  const {year2027}=useCalendarControl();
   useEffect(()=>{
     const template=document.getElementById("snack-content") as HTMLTemplateElement | null;
     if (!template || !surface.current) return;
@@ -35,6 +36,14 @@ function Snack() {
       });
     }
   },[]);
+  useEffect(()=>{
+    const classNumber=year2027?"3001":"2001";
+    // Update labels in place, preserving the existing reservation form listeners.
+    surface.current?.querySelectorAll<HTMLElement>("[data-class-number]").forEach(label=>{
+      label.textContent=classNumber;
+    });
+    document.title=`Lanche Coletivo · Turma ${classNumber}`;
+  },[year2027]);
   return <div className="snack-surface" ref={surface} />;
 }
 // The same gate protects direct visits to the existing snack URL.
