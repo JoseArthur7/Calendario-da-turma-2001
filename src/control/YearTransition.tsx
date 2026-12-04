@@ -26,7 +26,10 @@ export default function YearTransition({onStart,onRebuild,onDone}:{onStart:()=>v
     const origin={x:innerWidth*.51,y:innerHeight*.455};
     let stopped=false;
     const timeline=createIntroTimeline({
-      request:requestAnimationFrame,cancel:cancelAnimationFrame,now:()=>performance.now(),
+      // These browser methods require Window as their receiver. Passing the raw
+      // methods to timeline options makes Chromium throw "Illegal invocation".
+      request:callback=>window.requestAnimationFrame(callback),
+      cancel:frame=>window.cancelAnimationFrame(frame),now:()=>performance.now(),
       isVisible:()=>document.visibilityState!=="hidden",
       onStart:()=>{ transition.current?.classList.add("intro-playing"); callbacks.current.onStart(); },
       onFrame:elapsed=>{ if(!reduced.matches)draw(elapsed); },

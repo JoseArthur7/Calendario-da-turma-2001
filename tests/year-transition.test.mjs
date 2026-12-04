@@ -24,13 +24,23 @@ function scene({ reduced = false, visible = true } = {}) {
   replace("__ceamSceneTest", { useRef: value => ({ current: value === null ? refs.shift() : value }),
     useEffect: run => { effect = run; } });
   replace("document", document);
-  replace("window", { scrollTo() {}, addEventListener: (key, run) => events.set(key, run),
-    removeEventListener: key => events.delete(key) });
+  const browser = { scrollTo() {}, addEventListener: (key, run) => events.set(key, run),
+    removeEventListener: key => events.delete(key),
+    requestAnimationFrame(run) {
+      if (this !== browser) throw new TypeError("Illegal invocation: requestAnimationFrame requires Window");
+      frames.set(++id, run); return id;
+    },
+    cancelAnimationFrame(frame) {
+      if (this !== browser) throw new TypeError("Illegal invocation: cancelAnimationFrame requires Window");
+      frames.delete(frame);
+    },
+  };
+  replace("window", browser);
   replace("innerWidth", 390); replace("innerHeight", 650); replace("devicePixelRatio", 3);
   replace("performance", { now: () => time });
   replace("matchMedia", () => ({ matches: reduced }));
-  replace("requestAnimationFrame", run => { frames.set(++id, run); return id; });
-  replace("cancelAnimationFrame", frame => frames.delete(frame));
+  replace("requestAnimationFrame", browser.requestAnimationFrame);
+  replace("cancelAnimationFrame", browser.cancelAnimationFrame);
   try {
     YearTransition({ onStart: () => started++, onRebuild: () => rebuilt++, onDone: () => completed++ });
     cleanup = effect();
