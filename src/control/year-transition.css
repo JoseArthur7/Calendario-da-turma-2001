@@ -1,5 +1,7 @@
 
 .year-transition.detailed { animation:detailed-background var(--year-duration,7800ms) both; }
+.year-transition.detailed:not(.intro-playing),.year-transition.detailed:not(.intro-playing) *,
+.year-transition.detailed.intro-paused,.year-transition.detailed.intro-paused * { animation-play-state:paused!important; }
 @keyframes detailed-background {
   0%,17% { background:transparent; }
   34%,51% { background:#100d07f2; }

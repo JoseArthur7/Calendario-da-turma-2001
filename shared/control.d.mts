@@ -7,7 +7,7 @@ export const INITIAL_STATE: Readonly<SiteState>;
 export function nextControlState(current: SiteState, effect: Effect): SiteState;
 export function ownerSessionValid(session: {expiresAt: number; lockRevision: number} | null, state: SiteState, now: number): boolean;
 export function pendingControlAnimation(state: SiteState, options: {
-  locked: boolean; testing?: boolean; seen: (key: string) => number;
+  locked: boolean; testing?: boolean; seen: (key: string) => number; graduationSeen?: boolean;
 }): "lock" | "unlock" | "graduate" | null;
 export function createSteelAnimationDeadline(): {
   update: (animation: "lock" | "unlock" | "graduate" | null, onDone: () => void, reducedMotion?: boolean) => void;

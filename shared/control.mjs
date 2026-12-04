@@ -23,10 +23,10 @@ export function ownerSessionValid(session, state, now) {
 
 // Production opens the calendar directly after unlocking. Historical unlock revisions
 // must never display an entrance overlay for new or returning visitors.
-export function pendingControlAnimation(state, { locked, testing = false, seen }) {
+export function pendingControlAnimation(state, { locked, testing = false, seen, graduationSeen = false }) {
   if (locked && state.lockRevision > seen("lock")) return "lock";
   if (!locked && testing && state.unlockRevision > seen("unlock")) return "unlock";
-  if (!locked && state.year2027 && state.graduationRevision > seen("graduate")) return "graduate";
+  if (!locked && !graduationSeen && state.year2027 && state.graduationRevision > seen("graduate")) return "graduate";
   return null;
 }
 

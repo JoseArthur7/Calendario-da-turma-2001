@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { cardFragments, crackNetwork, fallPosition, polygonClip, randomSource, stripFragments, YEAR_TIMING } from "./cinematicGeometry";
+import { createIntroTimeline, REDUCED_INTRO_DURATION } from "./introTimeline";
 import "./year-transition.css";
 
 const CRACKS = crackNetwork();
@@ -8,25 +9,38 @@ const SOURCE_SELECTOR = "header, .design-intro, .design-quick-resources, .month-
 type Particle = { x:number; y:number; vx:number; vy:number; born:number; life:number; size:number; angle:number; spin:number; gold:boolean };
 type Snapshot = { element:HTMLElement; bounds:DOMRect; template:HTMLElement; palette:Record<string,string>; redesigned:boolean; themeName:string };
 
-export default function YearTransition({onRebuild,onDone}:{onRebuild:()=>void;onDone:()=>void}) {
+export default function YearTransition({onStart,onRebuild,onDone}:{onStart:()=>void;onRebuild:()=>void;onDone:()=>void}) {
+  const transition=useRef<HTMLDivElement>(null);
   const layer=useRef<HTMLDivElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
-  const callbacks=useRef({onRebuild,onDone});
-  callbacks.current={onRebuild,onDone};
+  const callbacks=useRef({onStart,onRebuild,onDone});
+  callbacks.current={onStart,onRebuild,onDone};
   useEffect(()=>{
     const app=document.querySelector<HTMLElement>(".calendar-surface");
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-    const timers:ReturnType<typeof setTimeout>[]=[];
     const animations:Animation[]=[];
     const particles:Particle[]=[];
     const small=innerWidth<650;
     const random=randomSource(2027+innerWidth);
     const maximumParticles=small?54:100;
     const origin={x:innerWidth*.51,y:innerHeight*.455};
-    const originalSize={width:innerWidth,height:innerHeight};
-    const started=performance.now();
-    let frame=0,stopped=false;
-    const later=(callback:()=>void,time:number)=>timers.push(setTimeout(()=>{if(!stopped)callback();},time));
+    let stopped=false;
+    const timeline=createIntroTimeline({
+      request:requestAnimationFrame,cancel:cancelAnimationFrame,now:()=>performance.now(),
+      isVisible:()=>document.visibilityState!=="hidden",
+      onStart:()=>{ transition.current?.classList.add("intro-playing"); callbacks.current.onStart(); },
+      onFrame:elapsed=>{ if(!reduced.matches)draw(elapsed); },
+      onPause:()=>{ transition.current?.classList.add("intro-paused"); animations.forEach(animation=>animation.pause()); },
+      onResume:()=>{ transition.current?.classList.remove("intro-paused"); animations.forEach(animation=>animation.play()); },
+    });
+    const later=(callback:()=>void,time:number)=>timeline.at(time,callback);
+    const resizeCanvas=()=>{
+      if(!canvas.current)return;
+      const ratio=Math.min(devicePixelRatio||1,small?1.25:1.5);
+      canvas.current.width=Math.round(innerWidth*ratio);
+      canvas.current.height=Math.round(innerHeight*ratio);
+      canvas.current.getContext("2d")?.scale(ratio,ratio);
+    };
     const visible=()=>Array.from(app?.querySelectorAll<HTMLElement>(SOURCE_SELECTOR)??[])
       .filter(element=>{
         const b=element.getBoundingClientRect();
@@ -119,10 +133,9 @@ export default function YearTransition({onRebuild,onDone}:{onRebuild:()=>void;on
       });
       spawnDust(bounds,rebuilding?YEAR_TIMING.assemble+250:YEAR_TIMING.split+180,rebuilding?2:3);
     };
-    const draw=()=>{
+    const draw=(elapsed:number)=>{
       const context=canvas.current?.getContext("2d");
       if(!context||stopped)return;
-      const elapsed=performance.now()-started;
       context.clearRect(0,0,innerWidth,innerHeight);
       // One soft shockwave; no rapid flashing or expensive per-particle blur.
       const wave=(elapsed-1250)/850;
@@ -143,24 +156,17 @@ export default function YearTransition({onRebuild,onDone}:{onRebuild:()=>void;on
         else {context.beginPath();context.moveTo(0,-particle.size);context.lineTo(particle.size,particle.size);context.lineTo(-particle.size*.7,particle.size*.6);context.closePath();context.fill();}
         context.restore();
       }
-      if(elapsed<YEAR_TIMING.end)frame=requestAnimationFrame(draw);
     };
     if(layer.current)layer.current.inert=true;
     if(reduced.matches){
-      callbacks.current.onRebuild();
-      later(()=>callbacks.current.onDone(),850);
+      later(()=>callbacks.current.onRebuild(),0);
+      later(()=>callbacks.current.onDone(),REDUCED_INTRO_DURATION);
     } else {
-      if(canvas.current){
-        const ratio=Math.min(devicePixelRatio||1,small?1.25:1.5);
-        canvas.current.width=Math.round(innerWidth*ratio);
-        canvas.current.height=Math.round(innerHeight*ratio);
-        canvas.current.getContext("2d")?.scale(ratio,ratio);
-      }
+      resizeCanvas();
       for(let i=0;i<(small?12:20);i++)particles.push({
         x:origin.x+(random()-.5)*70,y:origin.y+(random()-.5)*70,vx:(random()-.5)*140,vy:-50-random()*120,
         born:650+random()*700,life:1100+random()*600,size:1+random()*2,angle:random()*6.28,spin:random()*3,gold:true,
       });
-      frame=requestAnimationFrame(draw);
       later(()=>{
         if(app)animations.push(app.animate([
           {transform:"translate(0,0)"},{transform:"translate(-1px,.5px)"},{transform:"translate(2px,-1px)"},
@@ -188,20 +194,21 @@ export default function YearTransition({onRebuild,onDone}:{onRebuild:()=>void;on
       },YEAR_TIMING.settle);
       later(()=>callbacks.current.onDone(),YEAR_TIMING.end);
     }
-    const resize=()=>{
-      if(Math.abs(innerWidth-originalSize.width)>32 || Math.abs(innerHeight-originalSize.height)>160){
-        callbacks.current.onRebuild();callbacks.current.onDone();
-      }
-    };
-    window.addEventListener("resize",resize);
+    // Mobile browser bars and standalone app startup can resize the viewport.
+    // Adapt the canvas; never count that as a completed introduction.
+    const visibility=()=>timeline.visibilityChanged();
+    window.addEventListener("resize",resizeCanvas);
+    document.addEventListener("visibilitychange",visibility);
+    timeline.start();
     return ()=>{
-      stopped=true;timers.forEach(clearTimeout);cancelAnimationFrame(frame);
+      stopped=true;timeline.dispose();
       animations.forEach(animation=>animation.cancel());
       app?.removeAttribute("data-cinematic");layer.current?.replaceChildren();
-      window.removeEventListener("resize",resize);
+      window.removeEventListener("resize",resizeCanvas);
+      document.removeEventListener("visibilitychange",visibility);
     };
   },[]);
-  return <div className="year-transition detailed" role="status" aria-live="polite" style={{"--year-duration":YEAR_TIMING.end+"ms"} as CSSProperties}>
+  return <div className="year-transition detailed" ref={transition} role="status" aria-live="polite" style={{"--year-duration":YEAR_TIMING.end+"ms"} as CSSProperties}>
     <div className="collapse-halo" aria-hidden="true" />
     <div className="old-year-echo" aria-hidden="true">2026</div>
     <svg className="gold-cracks" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">

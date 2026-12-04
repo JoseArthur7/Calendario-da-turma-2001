@@ -12,6 +12,19 @@ export function writeLocal(key: string, value: unknown) {
   memory.set(key, encoded);
   try { localStorage.setItem(key, encoded); } catch { /* private browsing / quota */ }
 }
+
+// The 2027 introduction is once per browser, rather than once per server revision.
+// Honor the old completion marker so existing visitors do not watch it again.
+export function graduationWasSeen() {
+  if (readLocal<unknown>("ceam_seen_year2027", false) === true) return true;
+  const previous = readLocal<unknown>("ceam_seen_graduate", 0);
+  return typeof previous === "number" && Number.isSafeInteger(previous) && previous > 0;
+}
+export function rememberGraduation(revision: number) {
+  // Save at the first visible playback, without waiting for the animation to end.
+  writeLocal("ceam_seen_year2027", true);
+  writeLocal("ceam_seen_graduate", revision);
+}
 export function deviceId() {
   let id = readLocal<string>("ceam_control_device", "");
   if (!/^[a-zA-Z0-9-]{8,80}$/.test(id)) {

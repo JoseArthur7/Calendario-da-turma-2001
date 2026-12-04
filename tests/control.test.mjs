@@ -7,6 +7,75 @@ import { readLocal, writeLocal } from "../.qa/storage.mjs";
 import { INITIAL_STATE, calendarMonths, firstMonthIndex, openingMonthIndex, nextControlState, pendingControlAnimation, createSteelAnimationDeadline } from "../shared/control.mjs";
 import { createSandboxCommands } from "../scripts/sandbox-commands.mjs";
 import { cardFragments, stripFragments, crackNetwork, fallPosition, YEAR_TIMING } from "../.qa/cinematic.mjs";
+import { createIntroTimeline, REDUCED_INTRO_DURATION } from "../.qa/introTimeline.mjs";
+
+function introClock(callbacks = {}, visible = true) {
+  let time = 0, nextFrame = 0;
+  const frames = new Map();
+  const timeline = createIntroTimeline({
+    request: run => { const id = ++nextFrame; frames.set(id, run); return id; },
+    cancel: id => frames.delete(id), now: () => time, isVisible: () => visible,
+    onStart() {}, onFrame() {}, onPause() {}, onResume() {}, ...callbacks,
+  });
+  return { timeline,
+    frame(at) {
+      time = at;
+      const pending = [...frames.values()]; frames.clear();
+      for (const run of pending) run(at);
+    },
+    show(value) { visible = value; timeline.visibilityChanged(); },
+    queued: () => frames.size,
+  };
+}
+
+test("a mobile app opened in the background neither consumes nor records the first introduction", () => {
+  let recorded = false, completed = false;
+  const clock = introClock({ onStart: () => { recorded = true; } }, false);
+  clock.timeline.at(YEAR_TIMING.end, () => { completed = true; });
+  clock.timeline.start(); clock.frame(60000);
+  assert.equal(recorded, false); assert.equal(completed, false); assert.equal(clock.queued(), 0);
+  clock.show(true); clock.frame(60016);
+  assert.equal(recorded, false); // Allow one actual paint before recording playback.
+  clock.frame(60032); assert.equal(recorded, true); assert.equal(completed, false);
+  clock.frame(60032 + YEAR_TIMING.end - 1); assert.equal(completed, false);
+  clock.frame(60032 + YEAR_TIMING.end); assert.equal(completed, true);
+  clock.timeline.dispose();
+});
+
+test("the introduction pauses while the app is hidden and resumes its remaining visible time once", () => {
+  let starts = 0, pauses = 0, resumes = 0;
+  const stages = [];
+  const clock = introClock({ onStart: () => starts++, onPause: () => pauses++, onResume: () => resumes++ });
+  for (const [stage, time] of Object.entries(YEAR_TIMING)) clock.timeline.at(time, () => stages.push(stage));
+  clock.timeline.start(); clock.frame(0); clock.frame(16); clock.frame(1016);
+  clock.show(false); clock.frame(30000);
+  assert.equal(clock.queued(), 0); assert.deepEqual(stages, []);
+  clock.show(true); clock.frame(30449); assert.deepEqual(stages, []);
+  clock.frame(30450); assert.deepEqual(stages, ["split"]);
+  clock.frame(36800); assert.deepEqual(stages, ["split", "rebuild", "assemble", "settle", "end"]);
+  assert.equal(starts, 1); assert.equal(pauses, 1); assert.equal(resumes, 1);
+  clock.timeline.dispose();
+});
+
+test("unmounting before a visible paint leaves the intro unseen, and disposal cancels all scene work", () => {
+  let started = false, finished = false;
+  const clock = introClock({ onStart: () => { started = true; } });
+  clock.timeline.at(0, () => { finished = true; });
+  clock.timeline.start(); clock.frame(0); clock.timeline.dispose();
+  clock.frame(10000); clock.show(false); clock.show(true);
+  assert.equal(started, false); assert.equal(finished, false); assert.equal(clock.queued(), 0);
+});
+
+test("the reduced-motion welcome remains visible long enough to read and still finishes without movement", () => {
+  let finished = false;
+  const clock = introClock();
+  assert.ok(REDUCED_INTRO_DURATION >= 2000);
+  clock.timeline.at(REDUCED_INTRO_DURATION, () => { finished = true; });
+  clock.timeline.start(); clock.frame(0); clock.frame(16);
+  clock.frame(16 + 850); assert.equal(finished, false);
+  clock.frame(16 + REDUCED_INTRO_DURATION); assert.equal(finished, true);
+  clock.timeline.dispose();
+});
 
 test("2027 has 12 correctly aligned months and keeps 2026 separate",()=>{
   const months=calendarMonths(2027);
@@ -73,6 +142,58 @@ test("blocked localStorage still remembers seen animations for the current visit
   Object.defineProperty(globalThis,"localStorage",{configurable:true,get(){throw new Error("Storage blocked");}});
   try { writeLocal("ceam-test-marker",3); assert.equal(readLocal("ceam-test-marker",0),3); }
   finally { if(descriptor)Object.defineProperty(globalThis,"localStorage",descriptor);else delete globalThis.localStorage; }
+});
+test("starting graduation is enough to skip it after a full reload, without waiting for completion", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const saved = new Map();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+  } });
+  try {
+    const first = await import("../.qa/storage.mjs?graduation-first-visit");
+    const state = { ...INITIAL_STATE, year2027: true, revision: 4, graduationRevision: 4 };
+    const pending = history => pendingControlAnimation(state, {
+      locked: false, seen: key => history.readLocal("ceam_seen_" + key, 0),
+      graduationSeen: history.graduationWasSeen(),
+    });
+    assert.equal(pending(first), "graduate");
+    first.rememberGraduation(state.graduationRevision);
+    // A new module has no memory from the first page. No completion callback ran.
+    const reopened = await import("../.qa/storage.mjs?graduation-reopened");
+    assert.equal(reopened.graduationWasSeen(), true);
+    assert.equal(pending(reopened), null);
+    assert.equal(pendingControlAnimation({ ...state, revision: 12, graduationRevision: 12 }, {
+      locked: false, seen: () => 4, graduationSeen: reopened.graduationWasSeen(),
+    }), null);
+    // Another browser still gets its first playback.
+    saved.clear();
+    const other = await import("../.qa/storage.mjs?graduation-other-browser");
+    assert.equal(pending(other), "graduate");
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  }
+});
+test("old completed introductions are respected and graduation history does not suppress locks or demo unlocks", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => key === "ceam_seen_graduate" ? "3" : null,
+    setItem() { throw new Error("Checking old history must not write storage"); },
+  } });
+  try {
+    const history = await import("../.qa/storage.mjs?graduation-legacy-marker");
+    assert.equal(history.graduationWasSeen(), true);
+    const state = { ...INITIAL_STATE, year2027: true, revision: 9,
+      graduationRevision: 7, lockRevision: 8, unlockRevision: 9 };
+    const options = { seen: () => 0, graduationSeen: history.graduationWasSeen() };
+    assert.equal(pendingControlAnimation(state, { ...options, locked: false }), null);
+    assert.equal(pendingControlAnimation(state, { ...options, locked: true }), "lock");
+    assert.equal(pendingControlAnimation(state, { ...options, locked: false, testing: true }), "unlock");
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  }
 });
 test("the new calendar always opens in January 2027",()=>{
   const months = calendarMonths(2027);
